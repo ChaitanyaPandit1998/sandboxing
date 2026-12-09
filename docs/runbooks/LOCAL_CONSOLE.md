@@ -78,7 +78,7 @@ Next: extend the implemented local journal/alert workflow with explicitly define
 - Gateway denials are deduplicated by a hash of session, flow ID and policy stage. Re-reading overlapping logs does not increase counts or reopen a resolved alert. Only known decision/reason fields are accepted; raw flow IDs, URLs, bodies, headers and credentials are not stored.
 - Lifecycle records use a sequence cursor. Selected policy drift creates one event per failing episode; a verified healthy observation followed by drift starts a new episode. Missing observations do not establish recovery.
 - Alerts group by session and signal type. Acknowledge records operator review; Resolve changes review status without remediating policy. A distinct new event reopens a resolved alert. Already-acknowledged alerts remain acknowledged as new evidence increments their count.
-- Alert actions record the fixed actor `local-operator`; collector actions record `collector`. This is the trusted local pilot, not an SSO identity or tamper-resistant organizational audit trail. No email, Slack or other external notification is sent.
+- Alert actions record the fixed actor `local-operator`; collector actions record `collector`. This is the trusted local pilot, not an SSO identity or tamper-resistant organizational audit trail. Optional email delivery is configured on the worker.
 - The journal retains at most **10,000 events for up to 30 days**, whichever removes records first. Resolved alerts and their action trail are retained for **30 days after resolution**; unresolved alerts remain until reviewed. The original worker lifecycle database and workspace have separate retention behavior. This is not a full database byte quota.
 - History requests return at most 100 records using a validated cursor/type filter. The browser displays at most 500 loaded history records before asking the operator to reload newest or narrow the filter. The alert list shows the newest 100 alerts; counters cover all retained alerts.
 
@@ -129,10 +129,16 @@ flowchart LR
   R -->|Disconnect / expiry| X[Close PTY and tracked remote process]
 ```
 
+### Enlarge the terminal and resume a chat
+
+Choose **Enlarge** in the terminal header to use nearly the full browser window, then **Restore size** to return. Both controls resize the existing terminal.
+
+After you close the terminal panel or choose **Disconnect**, open the same row in **Sessions** and choose **Resume chat**. Select a conversation in Codex's picker. **Open Codex** starts a new conversation. Codex reads its saved conversation data from this sandbox's private temporary home. Stop or expiry removes that home, including saved chats and sign-in. Workspace files are retained. To continue an interrupted turn, send a follow-up after opening the saved conversation.
+
 ### Boundary and resource limits
 
 - Personal mode only, `127.0.0.1`; the Okta-mode relay routes return 501. This is a trusted local operator feature, not remote/organization terminal access. Organization rollout still requires verified identity, reviewed HTTPS and additional acceptance.
-- Ticket issue requires the existing session cookie, exact-origin boundary and CSRF; tickets are random, stored hashed in memory, expire after 30 seconds and are consumed once. The request selects only `login` or `attach`, with a known session ID; it cannot supply a host command, Docker flags, image, path or environment.
+- Ticket issue requires the existing session cookie, exact-origin boundary and CSRF; tickets are random, stored hashed in memory, expire after 30 seconds and are consumed once. The request selects only `login`, `attach` or `resume`, with a known session ID; it cannot supply a host command, Docker flags, image, path or environment.
 - Owner authorization is checked at issue, consume and worker launch, including denying foreign attach to an operator. Tickets and handles bind to principal and a dedicated HttpOnly browser cookie. Concurrent connection reservations allow at most five channels and one per sandbox; pending tickets are capped at 32.
 - Browser cookies use the local port in their name, preventing accidental cookie overwrites between the main console and an isolated preview. This is not protection from malicious processes/servers on a trusted local host: HTTP cookies are not intrinsically port-isolated.
 - The relay polls output every 200 ms, with at most 32 KiB per response and a 256 KiB memory buffer per channel. Input is at most 4 KiB per request and the UI queues at most 64 KiB. An output overrun closes the channel rather than silently replaying/dropping an unknown screen. Grid limits are 20–300 columns and 5–120 rows.
@@ -146,7 +152,7 @@ flowchart LR
 
 | Route | Purpose |
 |---|---|
-| `POST /api/sessions/{id}/terminal-ticket` | Owner-authorized ticket for fixed login/attach mode |
+| `POST /api/sessions/{id}/terminal-ticket` | Owner-authorized ticket for fixed login, attach or resume mode |
 | `POST /api/terminals` | Consume ticket once and create PTY channel |
 | `GET /api/terminals/{handle}?cursor=N` | Bound output polling |
 | `POST /api/terminals/{handle}/input` | Bounded base64 terminal bytes, never a host command |
@@ -219,3 +225,37 @@ Actual-pilot migration is complete; acceptance/finalization of its retained roll
 The [managed 5 GiB quota backend](../platform/WORKSPACE_QUOTAS.md) is implemented and deployed for trusted-operator-enrolled owners. Its root-owned helper/service validates filesystem identity, actual mount/quota settings and ownership before workspace operations. A 22-check managed canary passed two-session aggregate quota, cross-owner denial, changed-limit/missing-mount refusal, readonly export, expiry retention, mount-service recovery and actual backing-data deletion. 106 affected regression tests passed with one opt-in live test skipped. A temporary browser panel showed the verified hard limit and remaining space with no console errors.
 
 Enrollment uses private `quota-owners.json` in the registered worker state; it is not an end-user UI action. See the backend runbook before enrollment. Existing ordinary workspaces require a separate verified migration/cutover and cannot be converted by merely setting the flag. **Update (2026-11-16): The actual local-pilot workspace is migrated and has an enforced 5 GiB quota.** Its original volume remains retained for rollback. A 16-check migration canary, repeat 22-check quota canary and 123 tests (one skipped) passed. The UI verifies the quota and refuses permanent deletion while the rollback copy is retained. See [migration/recovery commands](WORKSPACE_MIGRATION.md). No model requests or temporary authentication-home access were needed. Full VM reboot and sustained availability remain pending.
+
+## Quota-backed readiness follow-up (2026-11-16)
+
+Ten batches of five concurrent worker CLI creates passed 50/50 starts: p50 2.8055s, p95 6.0878s, maximum 6.4472s, including queueing with cached images. Five sessions passed all nine health samples over 121.49 seconds, including a user-reconciler restart. All test sessions were stopped; zero active sessions remain. The enforced 5 GiB workspace and its original rollback copy are unchanged. This excludes UI/terminal/provider authentication and does not establish sustained uptime. [Method, raw timings and next gates](../reports/MANAGED_READINESS_RESULTS.md).
+
+
+**Browser/recovery follow-up (2026-11-16):** Five actual sequential browser create-to-Codex-welcome trials passed in 4.344–4.696s (median 4.548s), without private login or model calls. A separate five-minute run passed all 21 five-session health samples, including a reconciler restart and fresh collector readings. Test sessions were stopped; quota-backed workspace and original rollback copy retained. These are exploratory pre-login/browser and sampled-health results, not authenticated p95 or sustained uptime acceptance. [Results](../reports/BROWSER_READINESS_RESULTS.md).
+
+
+For incident triage, backup limits and worker recovery, see [Pilot operations](PILOT_OPERATIONS.md).
+
+## Reviewer approval for member workspace export
+
+1. The member stops their sessions and selects **Download workspace archive** under **Workspace storage**. If approval is required, the console creates a request. **Export reviews** shows its status. Repeat clicks reuse the same pending request.
+2. A different trusted operator opens **Export reviews**, identifies the request by owner and ID, then confirms **Approve** or **Deny**. The queue shows up to 50 eligible pending requests, oldest first.
+3. After approval, the member returns to **Workspace storage** and selects **Download workspace archive** again. The request lasts 15 minutes, and an approval allows one export attempt within five minutes. The personal operator can export their own workspace directly.
+
+The worker verifies the workspace identity and checks that no managed session has started since the request. It records consumption and its audit entry together before capturing the archive. A failed capture or download requires fresh approval. The review covers a workspace export. Operators see request metadata, and the workspace contents can change before capture through trusted host access.
+
+The console applies its authenticated identity, origin and CSRF checks to review decisions. The worker enforces a different operator principal and records each action with the request ID. The local drill uses simulated identities and disposable data. [HTTP verification](../../results/export-review-console-20261120/live.json).
+
+Operators can also inspect and decide from the trusted worker guest shell:
+
+```sh
+python3 "$HOME/gvisor-managed-pilot/scripts/manage_codex_session.py" inspect-workspace-export REQUEST_ID
+python3 "$HOME/gvisor-managed-pilot/scripts/manage_codex_session.py" approve-workspace-export REQUEST_ID
+# To refuse a pending request, use deny-workspace-export instead.
+```
+
+## Console layout and navigation
+
+The sidebar and narrow-screen view selector open focused views for sessions, workspace storage, export reviews, alerts, policy, telemetry and history. Existing hash links still open their matching views. The top bar shows worker availability and cleanup warnings. **Open Codex** is the primary action on a ready session. **Login** remains separate. **Stop** opens a console confirmation identifying the session. Cancel leaves that session running.
+
+**Workspace storage** separates quota capacity from archive and deletion actions. The meter shows the worker's charged blocks where quota usage is available. Permanent deletion is collapsed and still requires the existing explicit confirmation. No changes were needed to worker permissions or APIs for the layout. [Browser and regression verification](../../results/console-ui-refresh-20261120/verification.json).

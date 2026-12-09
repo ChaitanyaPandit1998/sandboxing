@@ -65,3 +65,10 @@ Use an established gateway implementation and review its protocol handling befor
 7. A successful synthetic request and an unauthenticated provider request work under the exact candidate image/runtime; an authenticated Codex smoke then verifies normal use without credential leakage.
 
 Until these cases pass, [FR-2 remains partial](../REQUIREMENTS_STATUS.md) and strict hostname allowlisting must not be described as achieved.
+
+
+## Managed worker enforcement follow-up
+
+The worker checks Docker's actual gateway entrypoint, exact allowlist and approved TLS startup arguments before marking a session ready. Startup arguments require lazy upstream connections, verified TLS, inbound header validation, and disabled raw TCP and HTTP/2. The local policy monitor uses the same check. A mismatch records a gateway-policy rejection and goes through normal failed-create cleanup.
+
+In an isolated run, a simulated configuration rejection blocked readiness and removed the disposable gateway. A valid gateway denied an unapproved hostname with HTTP 403. It carried one verified HTTPS request to the approved provider hostname and returned the upstream HTTP 401 for a request without credentials. No model calls were made. This exercises the standard request path and startup enforcement. The broader HTTPS acceptance matrix remains open. [Live checks](../../results/https-approval-20261120/live.json).

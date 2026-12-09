@@ -1,9 +1,18 @@
 """Fixed in-container terminal programs. No browser-supplied command strings."""
-START = r'''
+import json
+
+INTERACTIVE_OPTIONS = ('--sandbox', 'workspace-write', '--ask-for-approval', 'on-request')
+CODEX_ARGS = {
+    'login': ('login', '--device-auth'),
+    'attach': INTERACTIVE_OPTIONS,
+    'resume': ('resume', *INTERACTIVE_OPTIONS),
+}
+
+START = 'const codexArgs = ' + json.dumps(CODEX_ARGS) + ';\n' + r'''
 const fs = require('fs');
 const {spawn} = require('child_process');
 const [id, mode] = process.argv.slice(1);
-if (!/^[a-f0-9]{32}$/.test(id) || !['login','attach'].includes(mode)) process.exit(64);
+if (!/^[a-f0-9]{32}$/.test(id) || !Object.hasOwn(codexArgs, mode)) process.exit(64);
 const file = '/tmp/.poc-terminal-' + id + '.json';
 const cancel = '/tmp/.poc-terminal-' + id + '.closed';
 if (fs.existsSync(cancel)) process.exit(0);
@@ -22,13 +31,13 @@ function stop() {
   setTimeout(() => { if (child) child.kill('SIGKILL'); remove(); process.exit(0); },1000).unref();
 }
 process.on('SIGTERM',stop); process.on('SIGHUP',stop); process.on('SIGINT',()=>{});
-const args = ['--no-daemon', ...(mode==='login' ? ['login','--device-auth'] : ['--sandbox','workspace-write','--ask-for-approval','on-request'])];
+const args = ['--no-daemon', ...codexArgs[mode]];
 child=spawn('codex',args,{stdio:'inherit'});
 child.on('error',()=>{remove();process.exit(70);});
 child.on('exit',code=>{remove();process.exit(code===null?0:code);});
 process.on('exit',remove);
 '''
-CLOSE = r'''
+CLOSE = 'const modes = ' + json.dumps(list(CODEX_ARGS)) + ';\n' + r'''
 const fs=require('fs'); const id=process.argv[1];
 if (!/^[a-f0-9]{32}$/.test(id)) process.exit(64);
 const file='/tmp/.poc-terminal-'+id+'.json';
@@ -41,7 +50,7 @@ try {
   const stat=fs.readFileSync('/proc/'+record.pid+'/stat','utf8');
   const start=stat.slice(stat.lastIndexOf(')')+2).split(' ')[19];
   const args=fs.readFileSync('/proc/'+record.pid+'/cmdline','utf8').split('\0').filter(Boolean);
-  if (start!==record.start || args[args.length-2]!==id || !['login','attach'].includes(args[args.length-1])) process.exit(65);
+  if (start!==record.start || args[args.length-2]!==id || !modes.includes(args[args.length-1])) process.exit(65);
   process.kill(record.pid,'SIGCONT'); process.kill(record.pid,'SIGTERM');
   const until=Date.now()+2500;
   const timer=setInterval(()=>{

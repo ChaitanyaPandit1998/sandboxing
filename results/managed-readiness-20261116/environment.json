@@ -1,0 +1,19 @@
+{
+  "architecture": "aarch64",
+  "kernel": "7.0.0-43-generic",
+  "vcpus": 4,
+  "memory_total_kib": 6044124,
+  "docker_version": "29.9.3",
+  "image_cache": "warm; existing pinned agent/gateway images",
+  "storage": "existing migrated local-pilot XFS quota workspace; enforced 5 GiB",
+  "source_sha256": {
+    "scripts/measure_managed_pilot.py": "cae95360d26bf4d146544df97c462b122962cd82bb13058993eca9d9dc5ea0d5",
+    "scripts/manage_codex_session.py": "6abbf660257db454df39a2be7c72902243b4909b7eaa202a9ee7333294372109",
+    "scripts/workspace_quota.py": "d5ffc7cce9593de39fb3e6cd968e476f7133157cd44ed74a7cfa575bfe517250",
+    "scripts/workspace_migration.py": "d1e9bf4714ac05f8f9b577657ccbb8d0ab41879f6ade5c78021aa7e2d87ff3cc"
+  },
+  "final_reconciler_active": true,
+  "final_reconciler_health_stale": false,
+  "final_reconciler_error": null,
+  "running_managed_containers_after_cleanup": 0
+}

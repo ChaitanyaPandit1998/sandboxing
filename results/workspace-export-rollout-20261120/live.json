@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "checks": {
+    "personal_console_and_real_quota_available": true,
+    "updated_console_asset_served": true,
+    "operator_cannot_submit_member_request": true,
+    "member_download_blocked_before_approval": true,
+    "request_created_via_console_http": true,
+    "repeated_request_uses_same_id": true,
+    "distinct_reviewer_sees_only_scope_metadata": true,
+    "denial_prevents_archive": true,
+    "one_approved_download_matches_fixture": true,
+    "consumed_approval_cannot_download_again": true,
+    "disposable_workspace_and_state_removed": true,
+    "personal_pilot_idle_after_drill": true
+  },
+  "scope": "deployed worker and loopback HTTP; simulated member and reviewer, disposable archive"
+}

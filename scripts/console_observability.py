@@ -7,6 +7,18 @@ import time
 
 ALLOWED_HOSTS = ['auth.openai.com', 'chatgpt.com', 'api.openai.com']
 REASONS = {'connect_authority', 'connect_tls_http_match'}
+GATEWAY_ENTRYPOINT = 'mitmdump'
+GATEWAY_ARGS = (
+    '-q', '--listen-port', '3128', '--set', 'confdir=/tmp/ca',
+    '--set', 'connection_strategy=lazy', '--set', 'upstream_cert=false',
+    '--set', 'rawtcp=false', '--set', 'http2=false',
+    '--set', 'ssl_insecure=false', '--set', 'validate_inbound_headers=true',
+    '-s', '/opt/addon.py',
+)
+AGENT_TMPFS = {
+    '/tmp': 'size=256m,uid=10001,gid=10001,nosuid,nodev',
+    '/home/agent': 'size=512m,uid=10001,gid=10001,nosuid,nodev',
+}
 
 
 def decisions(lines):
@@ -44,18 +56,52 @@ def decision_records(sid, lines):
     return records
 
 
+def workspace_mounts_ok(worker, sid, agent):
+    host = agent.get('HostConfig') or {}
+    if host.get('Privileged') or any(host.get(key) for key in
+            ('VolumesFrom', 'Devices', 'DeviceRequests', 'DeviceCgroupRules')):
+        return False
+    tmpfs = host.get('Tmpfs') or {}
+    if tmpfs.keys() != AGENT_TMPFS.keys() or any(
+        sorted(tmpfs[path].split(',')) != sorted(options.split(','))
+        for path, options in AGENT_TMPFS.items()
+    ):
+        return False
+
+    mounts = agent.get('Mounts') or []
+    by_destination = {mount.get('Destination'): mount for mount in mounts}
+    required = {'/workspace', '/trust/ca.pem'}
+    if len(by_destination) != len(mounts) or not required <= by_destination.keys():
+        return False
+    if any(path not in AGENT_TMPFS or by_destination[path].get('Type') != 'tmpfs'
+           for path in by_destination.keys() - required):
+        return False
+
+    workspace, ca = by_destination['/workspace'], by_destination['/trust/ca.pem']
+    expected_volume = worker.session_volume(sid) if hasattr(worker, 'session_volume') else worker.volume
+    expected_ca = str(worker.root / sid / 'ca.pem')
+    return (
+        workspace.get('Type') == 'volume' and workspace.get('Name') == expected_volume
+        and workspace.get('RW') is True and ca.get('Type') == 'bind'
+        and ca.get('Source') == expected_ca and ca.get('RW') is False
+        and ca.get('Propagation') in (None, '', 'private', 'rprivate')
+    )
+
+
+def gateway_policy_ok(gateway):
+    config = gateway.get('Config') or {}
+    env = config.get('Env') or []
+    approved = [value.split('=', 1)[1] for value in env if value.startswith('POC_ALLOWED_HOSTS=')]
+    return (
+        len(approved) == 1 and sorted(approved[0].split(',')) == sorted(ALLOWED_HOSTS)
+        and config.get('Entrypoint') == [GATEWAY_ENTRYPOINT]
+        and config.get('Cmd') == list(GATEWAY_ARGS)
+    )
+
+
 def policy_checks(worker, sid, agent, gateway, network):
     host, config = agent.get('HostConfig', {}), agent.get('Config', {})
     options = host.get('SecurityOpt') or []
-    mounts = agent.get('Mounts') or []
-    expected_ca = str(worker.root / sid / 'ca.pem')
-    expected_volume = worker.session_volume(sid) if hasattr(worker,'session_volume') else worker.volume
-    mounts_ok = bool(mounts) and all(
-        (m.get('Type') == 'volume' and m.get('Name') == expected_volume and m.get('Destination') == '/workspace')
-        or (m.get('Type') == 'bind' and m.get('Source') == expected_ca and m.get('Destination') == '/trust/ca.pem' and not m.get('RW'))
-        or (m.get('Type') == 'tmpfs' and m.get('Destination') in ('/tmp', '/home/agent')) for m in mounts)
-    env = gateway.get('Config', {}).get('Env') or []
-    approved = [v.split('=', 1)[1] for v in env if v.startswith('POC_ALLOWED_HOSTS=')]
     values = [
         ('Runtime', host.get('Runtime') == 'runsc-stable-20261109'),
         ('Non-root user', config.get('User') == '10001:10001'),
@@ -64,8 +110,8 @@ def policy_checks(worker, sid, agent, gateway, network):
         ('Dropped capabilities', not host.get('Privileged') and 'ALL' in [v.upper() for v in host.get('CapDrop') or []] and not host.get('CapAdd')),
         ('Resource limits', host.get('NanoCpus') == 1000000000 and host.get('Memory') == 1073741824 and host.get('PidsLimit') == 128),
         ('Internal agent network', network.get('Internal') is True and set(agent.get('NetworkSettings', {}).get('Networks', {})) == {worker.names(sid)['internal']}),
-        ('Workspace / CA mount boundary', mounts_ok and any(m.get('Destination') == '/workspace' for m in mounts) and any(m.get('Destination') == '/trust/ca.pem' for m in mounts)),
-        ('Gateway domain configuration', len(approved) == 1 and set(approved[0].split(',')) == set(ALLOWED_HOSTS)),
+        ('Workspace / CA mount boundary', workspace_mounts_ok(worker, sid, agent)),
+        ('Gateway domain configuration', gateway_policy_ok(gateway)),
     ]
     return [{'name': name, 'status': 'pass' if passed else 'fail'} for name, passed in values]
 

@@ -15,7 +15,7 @@ function disconnect(reason = "Disconnected") {
   if (closing) return;
   closing=true; ended(typeof reason === "string" ? reason : "Disconnected");
   if (channel && csrf) request(`/api/terminals/${channel}/close`,{},true).catch(()=>{});
-  if (terminal) terminal.dispose();
+  document.querySelector("#terminal-disconnect").disabled = true;
 }
 function input(bytes) {
   if (!active || closing || bytes.length===0) return;
@@ -32,6 +32,7 @@ async function poll() {
   while (active && !closing) {
     try {
       const value=await request(`/api/terminals/${channel}?cursor=${cursor}`);
+      if (!active || closing) break;
       const bytes=Uint8Array.from(atob(value.data),ch=>ch.charCodeAt(0));
       if (bytes.length) await new Promise(resolve=>terminal.write(bytes,resolve));
       cursor=value.cursor;
@@ -42,7 +43,7 @@ async function poll() {
 }
 (async()=>{
   try {
-    if (!/^[a-f0-9]{32}$/.test(sid || "") || !["login","attach"].includes(mode) || parameters.size!==2) throw new Error("Invalid terminal request");
+    if (!/^[a-f0-9]{32}$/.test(sid || "") || !["login","attach","resume"].includes(mode) || parameters.size!==2) throw new Error("Invalid terminal request");
     csrf=(await request("/api/bootstrap")).csrf;
     terminal=new Terminal({cursorBlink:true,fontSize:13,fontFamily:"Menlo, Consolas, monospace",scrollback:1000,allowProposedApi:false,
       theme:{background:"#111b2e",foreground:"#e7edf8"},linkHandler:{activate:()=>{}}});
@@ -50,11 +51,17 @@ async function poll() {
     terminal.onData(text=>input(new TextEncoder().encode(text)));
     terminal.onBinary(text=>input(Uint8Array.from(text,ch=>ch.charCodeAt(0))));
     const ticket=await request(`/api/sessions/${sid}/terminal-ticket`,{mode});
+    if (closing) return;
     const result=await request("/api/terminals",{ticket:ticket.ticket,cols:Math.max(20,Math.min(300,terminal.cols)),rows:Math.max(5,Math.min(120,terminal.rows))});
-    channel=result.id;active=true;statusLine.textContent="Connected · local sandbox";
-    document.querySelector("#terminal-label").textContent=(mode==="login"?"Private Codex login":"Codex")+" · "+sid.slice(0,8);
+    channel = result.id;
+    if (closing) {
+      request(`/api/terminals/${channel}/close`, {}, true).catch(() => {});
+      return;
+    }
+    active=true;statusLine.textContent="Connected · local sandbox";
+    document.querySelector("#terminal-label").textContent=(mode === "login" ? "Private Codex login" : mode === "resume" ? "Resume Codex chat" : "Codex")+" · "+sid.slice(0,8);
     terminal.focus();poll();
-  } catch(error) { ended(error.message); }
+  } catch(error) { if (!closing) ended(error.message); }
 })();
 let resizeTimer;
 new ResizeObserver(()=>{

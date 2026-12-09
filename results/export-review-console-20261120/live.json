@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "checks": {
+    "member_download_blocked_before_approval": true,
+    "request_created_via_console_http": true,
+    "repeated_request_uses_same_id": true,
+    "operator_queue_shows_scoped_metadata": true,
+    "member_sees_own_request": true,
+    "member_decision_rejected": true,
+    "operator_denial_recorded": true,
+    "denial_prevents_archive": true,
+    "operator_approval_recorded": true,
+    "reviewed_queue_is_empty": true,
+    "one_approved_download_matches_fixture": true,
+    "consumed_approval_cannot_download_again": true,
+    "disposable_workspace_and_state_removed": true,
+    "personal_console_idle_with_real_quota": true,
+    "personal_console_queue_available": true
+  },
+  "scope": "deployed worker and loopback HTTP; simulated member and reviewer, disposable archive"
+}

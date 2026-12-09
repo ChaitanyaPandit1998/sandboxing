@@ -1,0 +1,441 @@
+{
+  "fixture": "pilot-coding-042ecf8f2166",
+  "coding": [
+    {
+      "session": 1,
+      "passed": true,
+      "exit_code": 0,
+      "turn_completed": true,
+      "error_events": 0,
+      "first_message_seconds": 13.728,
+      "first_command_event_seconds": 14.147,
+      "completion_seconds": 25.573,
+      "independent_assertions_passed": true,
+      "generated_tests_passed": true
+    },
+    {
+      "session": 2,
+      "passed": true,
+      "exit_code": 0,
+      "turn_completed": true,
+      "error_events": 0,
+      "first_message_seconds": 12.099,
+      "first_command_event_seconds": 12.473,
+      "completion_seconds": 24.521,
+      "independent_assertions_passed": true,
+      "generated_tests_passed": true
+    },
+    {
+      "session": 3,
+      "passed": true,
+      "exit_code": 0,
+      "turn_completed": true,
+      "error_events": 0,
+      "first_message_seconds": 14.236,
+      "first_command_event_seconds": 14.618,
+      "completion_seconds": 31.308,
+      "independent_assertions_passed": true,
+      "generated_tests_passed": true
+    },
+    {
+      "session": 4,
+      "passed": true,
+      "exit_code": 0,
+      "turn_completed": true,
+      "error_events": 0,
+      "first_message_seconds": 12.223,
+      "first_command_event_seconds": 12.522,
+      "completion_seconds": 27.202,
+      "independent_assertions_passed": true,
+      "generated_tests_passed": true
+    },
+    {
+      "session": 5,
+      "passed": true,
+      "exit_code": 0,
+      "turn_completed": true,
+      "error_events": 0,
+      "first_message_seconds": 13.199,
+      "first_command_event_seconds": 14.166,
+      "completion_seconds": 32.742,
+      "independent_assertions_passed": true,
+      "generated_tests_passed": true
+    }
+  ],
+  "samples": [
+    {
+      "elapsed_seconds": 0.0,
+      "sessions_passed": 5,
+      "local_workload": true,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 30.0,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 60.005,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 90.004,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 120.001,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 150.001,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 180.005,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 210.003,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 240.005,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 270.005,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 300.001,
+      "sessions_passed": 5,
+      "local_workload": true,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 330.005,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 360.001,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 390.002,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 420.01,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 450.004,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 480.001,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 510.001,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 540.01,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 570.004,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 600.001,
+      "sessions_passed": 5,
+      "local_workload": true,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 630.01,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 660.003,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 690.01,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 720.001,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 750.002,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 780.001,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 810.003,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 840.001,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 870.001,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 900.005,
+      "sessions_passed": 5,
+      "local_workload": true,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 930.002,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 960.001,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 990.005,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1020.002,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1050.003,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1080.005,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1110.001,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1140.001,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1170.003,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1200.003,
+      "sessions_passed": 5,
+      "local_workload": true,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1230.002,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1260.001,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1290.005,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1320.005,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1350.004,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1380.0,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1410.003,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1440.003,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1470.01,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1500.006,
+      "sessions_passed": 5,
+      "local_workload": true,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1530.005,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1560.005,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1590.002,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1620.005,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1650.005,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1680.01,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1710.009,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1740.01,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1770.005,
+      "sessions_passed": 5,
+      "local_workload": false,
+      "collector_healthy": true
+    },
+    {
+      "elapsed_seconds": 1800.004,
+      "sessions_passed": 5,
+      "local_workload": true,
+      "collector_healthy": true
+    }
+  ],
+  "target_observation_seconds": 1800,
+  "sample_interval_seconds": 30,
+  "workload": "initial five concurrent provider coding tasks, followed by periodic local Node task checks and session health",
+  "started_at_unix": 1795112027.4855049,
+  "finished": true,
+  "finished_at_unix": 1795113861.7427144,
+  "quota_enforced_after": true,
+  "active_before_teardown": 5
+}

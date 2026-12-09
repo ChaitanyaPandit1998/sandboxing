@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "checks": {
+    "member_blocked_without_review": true,
+    "denial_blocks_export": true,
+    "reviewer_can_verify_request_owner": true,
+    "self_review_rejected": true,
+    "approval_is_owner_bound": true,
+    "approved_archive_matches_fixture": true,
+    "replay_blocked": true,
+    "approval_audit_complete": true,
+    "volume_removed": true
+  },
+  "scope": "real worker CLI and disposable ordinary workspace; simulated member and reviewer identities",
+  "model_requests": 0
+}

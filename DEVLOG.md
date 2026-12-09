@@ -2,6 +2,156 @@
 
 Changes are recorded newest first. All timestamps use **Asia/Kolkata (IST, UTC+05:30)**.
 
+## 2026-12-09T14:35:52+05:30 — Verify the pilot changes for Git publication
+
+- Reviewed the pending console, workspace, alert, and reliability changes with their documentation and validation evidence. The full suite finished with 170 passed and 23 skipped. JavaScript and shell syntax checks and Git diff checks passed. The optional email and backup timers still require sender credentials or an approved backup destination, respectively. The uninterrupted one-hour reliability rerun is separate from this verification.
+
+## 2026-12-09T14:31:39+05:30 — Prepare pilot email alert delivery
+
+- Added an opt-in SMTP worker service and a synthetic test command. The service sends the rule, severity, time and a redacted reference. The first dispatch establishes a baseline. New and reopened alerts have a separate delivery checkpoint, and failed relay handoffs can be retried without blocking collection. Sender credentials are passed through systemd and kept outside the repository.
+- The focused alert tests passed, including authenticated TLS configuration, suppression of historical alerts, retry after a relay failure and redaction. The full suite passed with 170 passed and 23 skipped before the final synthetic-message header adjustment. The focused suite passed again after that adjustment. The service and timer passed guest systemd verification. No external message was sent. Sender credentials and inbox acceptance remain pending. Changes are local and uncommitted. [Email setup](docs/runbooks/PILOT_OPERATIONS.md#email-alerts).
+
+## 2026-12-09T14:19:38+05:30 — Rerun the one-hour lifecycle drill
+
+- Started the corrected harness on an idle pilot VM with a temporary Mac keep-awake assertion tied to the run. All five disposable sessions reached Login-ready within 8.820 seconds and passed the first local file probe. The latest natural expiry is 15:19:06 IST. The run is in progress, so coverage and cleanup are still unverified.
+
+## 2026-12-09T14:15:40+05:30 — Diagnose incomplete one-hour reliability coverage
+
+- **One-hour drill.** The run recorded 27 healthy samples, spanning 785.32 seconds of guest monotonic time, and four collector-gap events. The wall-clock cutoff elapsed between samples. The harness performed fallback cleanup before recording any resident expiry events. All five sessions stopped, and an independent Docker inventory found zero fixture containers, networks, or volumes. The one-hour coverage check remains open.
+- **Expiry retest.** Advanced the deadlines on five new disposable sessions after confirming their original one-hour lifetime. The resident reconciler recorded five expiry events and removed all agent containers, gateways, and networks 8.834–10.379 seconds after the adjusted deadline. This verifies the expiry path with shortened deadlines.
+- **Harness.** The next run records sampling gaps and gives the reconciler a bounded grace period if the guest resumes after the deadlines. Expiry can be recorded independently of uninterrupted coverage. Python syntax and Git diff checks passed. Changes are uncommitted. [Drill instructions](docs/runbooks/PILOT_OPERATIONS.md#five-session-lifecycle-drill).
+
+## 2026-12-09T12:40:00+05:30 — Start the five-session reliability and alert drill
+
+- **Reliability.** Added a repeatable isolated drill and started five disposable sessions across three principals. All five reached Login-ready within 8.443 seconds of their request. Local file probes and resident reconciliation were healthy at the initial checks. The last session deadline is 13:37:26 IST. Natural expiry and resource cleanup are still pending. The drill makes no model requests.
+- **Alerts.** Five denied gateway requests produced an egress-denied alert with five observations and a repeated-denials alert with one threshold event. Verified both in the local console and confirmed two acknowledgements in the worker audit. Closed the separate test console so expiry is handled by the resident fixture reconciler. No external alert destination was used.
+- **Checks and state.** All 15 alert-rule and security-history tests passed. Python syntax and Git diff checks passed. The harness and runbook changes are uncommitted. [Drill instructions](docs/runbooks/PILOT_OPERATIONS.md#five-session-lifecycle-drill).
+
+## 2026-12-09T12:33:35+05:30 — Schedule and verify workspace backup and restore
+
+- **Backup and restore.** Added an opt-in daily systemd timer and operator CLI for private, checksum-verified archives of idle workspaces. Restore runs inside an isolated container, checks that the target workspace is empty, and publishes the recovered files under `restored/` after extraction completes. This uses the existing 16 MiB archive limit.
+- **Live drill.** A disposable systemd timer produced an archive. Restored it into a second workspace and verified that a repeat restore was refused. Restarted the idle Lima VM, checked that its boot identity changed, and verified the file checksum from a fresh sandbox. The quota service and reconciler were both active after reboot. Removed the disposable workspaces and archive.
+- **Checks and rollout.** The packaged user units passed systemd verification. All 86 workspace tests passed. The full suite passed with 167 passed and 23 skipped after rerunning with loopback socket access. Shell syntax and Git diff checks passed. The daily timer remains opt-in pending an approved encrypted destination. Large-workspace backup and automatic pruning remain open. Changes are local and uncommitted. [Operations runbook](docs/runbooks/PILOT_OPERATIONS.md#scheduled-backups-and-restore).
+
+## 2026-12-09T12:27:41+05:30 — Verify authenticated Codex chat resume
+
+- **Browser acceptance.** After private sign-in, started a synthetic conversation through Open Codex, received a response, disconnected the terminal, and selected the saved conversation through Resume chat in the same sandbox. The original exchange was visible after reopening. A follow-up that omitted the test phrase received the exact phrase from the earlier exchange.
+- **Scope and cleanup.** Verified terminal disconnect and reconnect while the sandbox was running. Stopped the disposable sandbox and removed its synthetic workspace after the test. The log entry is uncommitted. Scheduled workspace backups and a VM restart restore drill are next.
+
+## 2026-12-09T12:18:33+05:30 — Verify workspace export review in the browser
+
+- **Workspace exports.** Separate requester and reviewer fixtures exercised denial and approval in the UI against a disposable workspace. The requester saw Denied, received the archive delivery message after approval, and needed a fresh approval on the next attempt. The isolated worker database recorded a denial, a consumed approval, and a fresh pending request. All 15 export tests passed. The in-app browser download event timed out during automation, so the browser check used the visible delivery status and the worker record. Removed the disposable export workspace after verification.
+- **Chat resume.** Provisioned a separate login-ready sandbox and checked that the pilot VM, quota service, and reconciler were running. The authenticated resume check is pending private sign-in. Next verify conversation continuity after a terminal disconnect within that sandbox.
+- **State.** Verification ran through loopback-only fixture consoles. The log and existing application changes are local and uncommitted.
+
+## 2026-11-20T12:42:05+05:30 — Refresh session state automatically
+
+- **UI.** Polls session state every five seconds while the console tab is visible. Returning to the tab or opening Sessions or Overview triggers an immediate check when idle. Shows the last successful check and retries after worker errors. Serializes overlapping requests and fetches fresh state after creating or stopping a session.
+- **Verification.** In the live console, the last checked time advanced by five seconds without clicks. JavaScript syntax and Git diff checks passed. Changes are local and uncommitted.
+
+## 2026-11-20T12:40:55+05:30 — Describe session actions in tooltips
+
+- **UI.** Added a plain-language description for each session icon. Hover and keyboard focus use the same tooltip styling and text. Screen readers receive the existing action name and its description.
+- **Verification.** The live console exposed all five descriptions. Keyboard focus displayed the Resume chat tooltip. The browser driver did not expose pointer hover. JavaScript syntax and Git diff checks passed.
+- **State.** The local console serves the updated assets. Changes are uncommitted.
+
+## 2026-11-20T12:38:29+05:30 — Use icons for managed session actions
+
+- **UI.** Replaced the five session row action labels with icons, retained accessible names, added hover and keyboard focus labels, and sized each target to 44×44 CSS pixels.
+- **Verification.** The live console displayed all five icons with accessible names and opened Inspect successfully. JavaScript syntax and Git diff checks passed. The change was limited to the console UI.
+- **State.** Changes are served by the local console and remain uncommitted.
+
+## 2026-11-20T12:24:20+05:30 — Enlarge the browser terminal and resume Codex chats
+
+- **UI and worker.** Added Enlarge and Restore size on the connected terminal and Resume chat on ready sessions. Resume uses the Codex conversation picker and the current sandbox's private temporary home. Stop and expiry remove saved chats and sign-in. Workspace files remain available.
+- **Verification.** The new regression initially failed because the relay rejected resume mode. The updated suite passed 165 tests with 23 skipped. JavaScript syntax and Git diff checks passed. In a disposable gVisor sandbox, the browser expanded the terminal from 1122×518 to 1226×619 at a 1280×720 viewport and restored it while connected. After closing, Resume chat opened the real Codex sign-in screen in the same sandbox. The test used no credentials and did not verify restoration of an authenticated conversation. Stopped the test sandbox and removed its disposable workspace.
+- **State.** Updated the local worker and loopback console. Changes remain uncommitted. [Runbook](docs/runbooks/LOCAL_CONSOLE.md#enlarge-the-terminal-and-resume-a-chat).
+
+## 2026-11-20T00:55:22+05:30 — Review workspace exports in the console
+
+- **UI.** Added Export reviews to desktop and narrow-screen navigation. Members see their latest request status and can return to storage after approval. A separate operator can examine pending request metadata and confirm approval or denial in the console. The worker enforces role, ownership, expiration and one-use approval.
+- **Verification.** All 164 executed tests passed, with 23 skipped. The initial smoke wrapper had an incorrect expected check count. The corrected deployed run passed all 15 HTTP checks using separate simulated identities and disposable data, then verified cleanup and the real 5 GiB quota. The live browser showed an online worker and empty review queue. Approval, denial and one-use download were exercised through HTTP. [Evidence](results/export-review-console-20261120/verification.json).
+- **State.** The local pilot serves the updated console and worker. Changes remain uncommitted. Organization identity remains deferred. [Runbook](docs/runbooks/LOCAL_CONSOLE.md#reviewer-approval-for-member-workspace-export).
+
+## 2026-11-20T00:49:10+05:30 — Improve console navigation and operator workflows
+
+- **UI.** Added focused hash views, a responsive view selector, a prominent worker status indicator, clearer session actions and quota capacity. Moved destructive workspace actions into a collapsed panel and session Stop into an explicit console dialog. Preserved existing hash links and backend contracts.
+- **Verified.** Desktop navigation and workspace/alerts views passed. At 390px, session cards fit without horizontal overflow. Created disposable sessions, opened the pre-login Codex terminal, and verified cancel and confirm with the final Stop dialog. All test sessions stopped and no browser errors were observed. The existing native confirmation briefly blocked the browser test, so it was replaced and retested.
+- **Regressions.** Updated the static HTTP assertion to the live status element after the initial suite found the retired banner text. All 22 console tests executed passed, with one opt-in live fixture skipped. JavaScript syntax and diff checks passed. [Verification](results/console-ui-refresh-20261120/verification.json).
+- **State.** The live local console serves the updated assets. Working-tree changes remain uncommitted. [Operator runbook](docs/runbooks/LOCAL_CONSOLE.md#console-layout-and-navigation).
+
+
+## 2026-11-20T00:38:04+05:30 — Deploy local export review and verify the HTTP flow
+
+- **Rollout.** Verified that no sessions were active. Saved prior worker files in a private guest code backup. Installed the worker mount, HTTPS and approval modules, verified file equality, restarted the user reconciler and restarted the personal console on loopback port 4180.
+- **Verification.** All 12 live checks passed. The deployed HTTP path denied an unapproved export, created an owner-bound request, reused the pending request ID, honored denial, sent one approved fixture archive and rejected reuse. A distinct trusted operator inspected and decided each request. Removed the disposable source workspace and state.
+- **Scope.** The real personal pilot remained idle and its 5 GiB quota was verified after rollout. The end-to-end check used simulated principals and loopback HTTP. Organization reviewer identity remains deferred with SSO. No new code changes since the 162-pass regression run. Docs and evidence remain local and uncommitted. [Results](results/workspace-export-rollout-20261120/live.json).
+
+
+## 2026-11-20T00:35:18+05:30 — Require reviewer approval for member workspace export
+
+- **Implemented.** An idle member workspace export requires a separate trusted operator to approve its request. The console surfaces the ID. The reviewer inspects and decides from the guest CLI. The worker authorizes one export attempt within five minutes and rechecks workspace identity and intervening sessions. Consumption and audit are committed together before archive capture. The personal operator's direct export remains available.
+- **Verified.** Nine isolated live checks passed with real CLI commands, simulated principals and a disposable workspace. The unit and HTTP regression suite reported 162 passing and 23 skipped. The first run exposed a missing test import, which was corrected. JavaScript, shell syntax and Git diff checks passed. [Live results](results/workspace-export-review-20261120/live.json) · [Runbook](docs/runbooks/LOCAL_CONSOLE.md#reviewer-approval-for-member-workspace-export).
+- **Next.** Roll out worker and console together when approved. Validate real reviewer identity, broaden HTTPS acceptance and continue operations work on scheduled backups, central alerts and VM recovery during active work. Changes are local and uncommitted.
+
+
+## 2026-11-20T00:30:30+05:30 — Enforce HTTPS gateway configuration and verify human confirmation
+
+- **HTTPS.** The worker checks the created gateway's entrypoint, allowlist and exact startup arguments before allowing readiness. The monitor uses the same predicate. The simulated rejection recorded an event and cleaned up the gateway. A normal live request to the unapproved fixture got HTTP 403. One approved HTTPS request returned upstream HTTP 401 without credentials or a model call.
+- **Human confirmation.** Validated disposable workspace deletion with wrong, correct and reused confirmation. Only correct confirmation removed the fixture and recorded a successful audit. This is scoped owner confirmation for deletion. General reviewer approval remains open.
+- **Verification.** The new regression exposed four undetected gateway setting changes before the fix. After the fix, 156 tests passed with 23 skipped, and all 11 isolated live checks passed without cleanup errors. [Live results](results/https-approval-20261120/live.json) · [Regressions](results/https-approval-20261120/regressions.json).
+- **Next.** Expand HTTPS acceptance and add approvals for a narrowly scoped, brokered application action. Central alert delivery, scheduled backups and whole-VM recovery during active work remain open. Changes are local and await pilot rollout.
+
+
+## 2026-11-20T00:24:40+05:30 — Verify sensitive-file boundaries and quota-backed backup restore
+
+- **Security.** The disposable non-root agent could not read the synthetic guest marker or selected Docker socket, root SSH and gateway-private paths. The public CA was readable and failed the write-access check. The approved workspace and temporary login home accepted synthetic writes.
+- **Operations.** Agent loss during an active synthetic workload was detected and cleaned up. A replacement read the saved workspace with a fresh home. Export refused a running workspace. After stop, verified the bounded archive, then restored its two original files byte for byte into a fresh quota-backed workspace. The disposable source and target were allocated sequentially to maintain guest headroom.
+- **Verification.** All 11 live checks passed with no cleanup errors or model requests. The actual pilot independently reported zero active sessions and an enforced 5 GiB limit. No production code changed, so the broad regression suite was not rerun. [Runbook](docs/runbooks/PILOT_OPERATIONS.md) · [Evidence](results/quota-backup-20261120/live.json).
+- **Next.** Complete HTTPS acceptance and application approval enforcement. Whole-VM recovery during active work, supported scheduled backups and central alert delivery remain open. Local evidence and documentation are uncommitted.
+
+
+## 2026-11-20T00:21:41+05:30 — Enforce managed workspace mounts and verify active-agent recovery
+
+- **Security.** The worker validates the created agent's assigned writable workspace, read-only gateway CA, private memory-backed temporary directories and absence of inherited mounts or host devices before readiness. A rejected session enters failed-create cleanup and records a mount-policy event. Monitoring uses the same predicate.
+- **Operations.** A disposable agent was stopped during a synthetic Node workload. Reconciliation recorded the loss, removed its resources and a replacement recovered the workspace marker with a fresh temporary home. Added local response and backup guidance. [Operations runbook](docs/runbooks/PILOT_OPERATIONS.md).
+- **Verification.** The mount regression reproduced eight undetected configurations before the fix. All 155 executed unit and API tests passed, with 23 skipped. The first live staging attempt lacked the gateway module. After adding it, all ten isolated live checks passed. The suite output itself reported success despite a shell status-wrapper error. [Live checks](results/security-operations-20261120/live.json).
+- **Next.** Finish HTTPS and sensitive-path acceptance, define enforceable approval, select central alert and backup destinations, and verify restore and active-work recovery on quota-backed storage. Source and evidence are local and uncommitted. The running pilot continues to use its deployed version.
+
+
+## 2026-11-20T00:15:18+05:30 — Complete five authenticated coding tasks and 30-minute observation
+
+- **Coding.** All five private logins were verified. Concurrent Node.js coding tasks passed their generated tests and independent assertions, with no reported model errors. First observable message was 12.099–14.236s, and completion was 24.521–32.742s.
+- **Reconnect and health.** Two authenticated CLI attaches to the same session passed with complete terminal cleanup. All 61 sampled health rounds and 305 per-session checks passed over 1800.004s, including seven periodic local workload bursts.
+- **Cleanup.** Stopped the five sessions and verified that their temporary resources were absent. A read-only sandbox verified all ten generated files persisted. The 5 GiB quota is enforced and the original copy is retained. The active workspace includes new test files, so it now differs from the retained copy.
+- **Scope and next step.** Sampled health followed a single concurrent model batch. Longer availability and recovery during active work remain open. Evidence and docs are uncommitted. [Report](docs/reports/AUTHENTICATED_WORKLOAD_RESULTS.md).
+
+
+## 2026-11-19T23:37:18+05:30 — Verify five concurrent terminals and quota recovery after VM startup
+
+- **Successful.** Three repeat relay batches delivered 15/15 pre-login welcomes in 1.202–2.466s, with five simultaneous channels per batch and complete teardown. A separate actual browser run verified five simultaneous renders. Closed all panels and left five sessions login-ready for the authorized next test.
+- **Recovery.** Started the existing stopped VM. Both services and the enforced 5 GiB quota came up, and the migrated workspace matched the retained copy. The relay test left zero active sessions before browser setup.
+- **Corrected.** The old browser tab was stuck on a connection error after console restart. A fresh tab loaded successfully.
+- **Next.** Concurrent authenticated coding tasks need private user sign-in. The 30-minute workload test and interrupted-session recovery remain pending. Results are uncommitted. [Evidence](docs/reports/BROWSER_READINESS_RESULTS.md).
+
+
+## 2026-11-16T23:24:59+05:30 — Measure actual browser terminal readiness and five-minute health
+
+- **Successful:** Five sequential actual browser Create/Open Codex/close/stop trials reached the pre-login welcome screen in 4.344–4.696s (median 4.548s). A separate manual warm-up was excluded from timing. No device login or model calls initiated; no terminal transcript retained.
+- **Health / recovery:** Added a bounded five-minute helper; all 21 samples passed across 300.005s with five healthy sessions each, collector active/non-stale/error-free and quota service active. Restarted the user reconciler halfway through; subsequent samples passed. All test sessions stopped, zero active sessions/independently verified running managed containers. Original and migrated contents still match, enforced 5 GiB quota and actual rollback copy retained.
+- **Validation:** Live browser flow and five-minute helper passed; Python syntax, result consistency, documentation links and diff checks passed. [Browser/health report](docs/reports/BROWSER_READINESS_RESULTS.md), [browser timings](results/browser-readiness-20261116/browser.json), [health samples](results/browser-readiness-20261116/health.json), [verification](results/browser-readiness-20261116/verification.json). No failures observed in this batch. Existing local regression suites were not repeated because production code did not change.
+- **Limits / next:** Five sequential samples are not a reliable browser p95; welcome screen is unauthenticated. Idle/read probes and sampled service health are not sustained workload availability, VM reboot/storage recovery, provider reconnection or concurrent terminal acceptance. Next repeated five-channel browser readiness, then authenticated tasks after private login and a defined longer recovery/uptime window.
+- **State:** This and the preceding readiness batch remain uncommitted/unpushed. Prior push 0989704 remains unchanged; no automatic commit/push requested for this validation batch.
+
+
+## 2026-11-16T20:09:13+05:30 — Measure quota-backed five-session readiness and short recovery
+
+- **Successful:** Added a bounded guest-only pilot measurement helper. Ten five-concurrent-create batches passed 50/50 starts: p50 2.8055s / nearest-rank p95 6.0878s / maximum 6.4472s including queueing. Cached images and existing migrated quota volume; no UI/PTY, private login or model readiness measured.
+- **Health / cleanup:** Nine samples of all five sessions passed over 121.49 seconds, including a user-reconciler restart. Final reconciler active/non-stale/error-free; zero active sessions and zero running managed containers. Workspace hard limit remains 5 GiB; migration source/target still match and original rollback copy remains. No model requests or workspace writes. [Report](docs/reports/MANAGED_READINESS_RESULTS.md), [raw results](results/managed-readiness-20261116/raw.json), [environment/source hashes](results/managed-readiness-20261116/environment.json).
+- **Failures / limits:** No measurement or cleanup errors. A read-only final verification command had a syntax typo; corrected and rerun successfully. This short sampled health smoke does not establish >90% uptime, continuous availability, cold-start performance, authenticated browser/terminal p95, full VM reboot or 20-session capacity.
+- **State / next:** Docs and evidence updated; this new batch is uncommitted/unpushed. Next repeated browser/terminal readiness and an agreed longer recovery/uptime window; private logins are needed for fresh authenticated five-session provider tests. Retain actual rollback copy until acceptance.
+
+
 ## 2026-11-16T19:07:18+05:30 — Prepare the integrated pilot batch for commit and push
 
 - **Docs:** Synchronized root README, executive/POC summaries, static prototype pointer, authentication description, roadmap and current storage/runbook requirements. Personal browser terminal acceptance and actual 5 GiB migration are current; organization identity, full reboot and sustained performance remain open. Earlier dated entries retain their historical status.

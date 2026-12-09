@@ -1,0 +1,24 @@
+{
+  "checks": {
+    "config_denied_before_ready": true,
+    "rejection_audited": true,
+    "rejected_gateway_removed": true,
+    "actual_gateway_matches_policy": true,
+    "unapproved_hostname_denied": true,
+    "approved_verified_https_reaches_provider": true,
+    "wrong_confirmation_preserves_workspace": true,
+    "correct_confirmation_deletes_only_fixture": true,
+    "used_confirmation_is_rejected": true,
+    "deletion_audit_present": true,
+    "fixture_resources_cleaned": true
+  },
+  "statuses": {
+    "unapproved": 403,
+    "approved": 401
+  },
+  "error": null,
+  "cleanup_errors": [],
+  "provider_request": "one unauthenticated HTTPS GET, zero model calls",
+  "approval_scope": "owner confirmation for disposable workspace deletion",
+  "passed": true
+}

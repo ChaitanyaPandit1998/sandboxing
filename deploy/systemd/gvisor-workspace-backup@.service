@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up the idle gVisor pilot workspace for %i
+
+[Service]
+Type=oneshot
+Environment=DOCKER_HOST=unix:///var/run/docker.sock
+EnvironmentFile=%h/.config/gvisor-poc/backup-%i.env
+ExecStart=/usr/bin/python3 %h/gvisor-managed-pilot/scripts/workspace_backup.py --principal %i backup ${BACKUP_DIRECTORY}
+NoNewPrivileges=true
+RestrictAddressFamilies=AF_UNIX
+UMask=0077

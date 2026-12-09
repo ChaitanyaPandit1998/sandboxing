@@ -40,7 +40,7 @@ class FakeChannel:
     count=0
     def __init__(self,adapter,sid,mode,cols,rows,expires):
         type(self).count+=1;self.id=str(type(self).count).zfill(43);self.adapter,self.sid=adapter,sid
-        self.closed=False;self.cleanup='not_required';self.buffer=bytearray();self.expires=expires
+        self.mode=mode;self.closed=False;self.cleanup='not_required';self.buffer=bytearray();self.expires=expires
         self.last_seen=time.monotonic();self.clock=time.monotonic;self.next_check=time.monotonic()+100
     def close(self,reason='disconnected'):
         self.closed=True;self.reason=reason;self.cleanup='complete';self.closed_at=time.monotonic();self.buffer.clear()
@@ -111,7 +111,9 @@ class RelayTests(unittest.TestCase):
         command=adapter.terminal_command(SID,'attach','d'*32)
         self.assertEqual(command[:5],['limactl','--tty=true','shell','gvisor-poc','--'])
         self.assertEqual(command[-4:],['attach',SID,'--terminal-id','d'*32])
-        for mode in ['bash','attach;whoami']:
+        resume = adapter.terminal_command(SID, 'resume', 'd'*32)
+        self.assertEqual(resume[-4:], ['resume', SID, '--terminal-id', 'd'*32])
+        for mode in ['bash','attach;whoami', 'resume --all']:
             with self.assertRaises(ValueError):adapter.terminal_command(SID,mode,'d'*32)
 
 
@@ -187,6 +189,20 @@ class TerminalHTTPTests(unittest.TestCase):
         token=json.loads(data)['ticket'];self.assertNotIn(token,self.server.terminals.tickets)
         status,_,data=self.request('/api/terminals',{'ticket':token,'cols':80,'rows':24});self.assertEqual(status,201)
         self.assertEqual(self.request('/api/terminals',{'ticket':token,'cols':80,'rows':24})[0],400)
+    def test_resume_ticket_preserves_mode_and_requires_ownership(self):
+        self.bootstrap()
+        path = '/api/sessions/' + SID + '/terminal-ticket'
+        status, _, data = self.request(path, {'mode': 'resume'})
+        self.assertEqual(status, 201)
+        ticket = json.loads(data)['ticket']
+        status, _, data = self.request('/api/terminals', {'ticket': ticket, 'cols': 80, 'rows': 24})
+        self.assertEqual(status, 201)
+        channel, _ = self.server.terminals.channels[json.loads(data)['id']]
+        self.assertEqual(channel.mode, 'resume')
+        self.assertEqual(self.request(path, {'mode': ['resume']})[0], 400)
+        self.adapter.owner = 'foreign'
+        self.assertEqual(self.request(path, {'mode': 'resume'})[0], 403)
+
     def test_cross_origin_and_foreign_owner_even_operator_rejected(self):
         self.bootstrap();path='/api/sessions/'+SID+'/terminal-ticket'
         self.assertEqual(self.request(path,{'mode':'attach'},headers={'Sec-Fetch-Site':'cross-site'})[0],403)

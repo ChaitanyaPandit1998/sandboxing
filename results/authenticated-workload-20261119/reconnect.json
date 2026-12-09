@@ -1,0 +1,16 @@
+{
+  "authenticated_cli_attaches": [
+    {
+      "attach": 1,
+      "seconds": 0.9489,
+      "closed_and_reaped": true
+    },
+    {
+      "attach": 2,
+      "seconds": 0.9622,
+      "closed_and_reaped": true
+    }
+  ],
+  "error": null,
+  "scope": "same session, fresh CLI after disconnect; no provider model request or saved terminal text"
+}

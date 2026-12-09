@@ -1,0 +1,7 @@
+{
+  "quota_enforced": true,
+  "quota_bytes": 5368709120,
+  "active_sessions": 0,
+  "migration_phase": "active",
+  "reconciler_active": true
+}

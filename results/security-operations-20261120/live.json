@@ -1,0 +1,16 @@
+{
+  "checks": {
+    "denied_create": true,
+    "denial_left_no_ready_session": true,
+    "denial_recorded": true,
+    "rejected_resources_removed": true,
+    "real_docker_mount_policy_passes": true,
+    "active_loss_marked": true,
+    "lost_session_resources_removed": true,
+    "persisted_data_available": true,
+    "new_home_has_no_old_marker": true,
+    "fixture_volume_removed": true
+  },
+  "passed": true,
+  "scope": "disposable agent process loss; isolated ordinary volume; no model calls or VM reboot"
+}

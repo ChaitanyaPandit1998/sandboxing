@@ -2,6 +2,7 @@
 let csrf = "", busy = false, connected = false, createKey = null, commandToCopy = "", lastSessions = [], quotaLimit = 5, currentPrincipal = "local-pilot", organizationSSO = false;
 const $ = (selector) => document.querySelector(selector);
 const dialog = $("#details-dialog");
+let renderedSessions = "";
 function toast(message) { $("#toast").textContent = message; $("#toast").classList.add("visible"); setTimeout(() => $("#toast").classList.remove("visible"), 3500); }
 async function api(path, body, key, retried = false) {
   const headers = {};
@@ -25,6 +26,9 @@ async function api(path, body, key, retried = false) {
 function notice(ok, title, text) {
   connected = ok; $("#notice-title").textContent = title; $("#notice-text").textContent = text;
   $("#connection-status").textContent = ok ? "Worker connected" : "Worker unavailable";
+  const indicator = $("#worker-indicator");
+  indicator.dataset.state = ok ? (title === "Resident cleanup is healthy" ? "online" : "warning") : "offline";
+  indicator.textContent = ok ? (indicator.dataset.state === "online" ? "Worker online" : "Cleanup warning") : "Worker offline";
   $("#create-session").disabled = busy || !ok;
 }
 function details(title, description, content, command = "") {
@@ -42,41 +46,102 @@ function button(text, callback, disabled = false) {
   const element = document.createElement("button"); element.className = "text-button";
   element.textContent = text; element.disabled = disabled; element.addEventListener("click", () => action(callback)); return element;
 }
+const sessionActionIcons = {
+  attach: {description: "Start a new Codex chat", path: "M4 5h16v14H4z M8 9l3 3-3 3m5 0h3"},
+  resume: {description: "Reopen a saved Codex chat", path: "M3 4v5h5 M3 9a9 9 0 1 1 0 6 M12 7v5l3 2"},
+  login: {description: "Sign in to Codex", path: "M13 4h6v16h-6 M3 12h11m-4-4 4 4-4 4"},
+  inspect: {description: "View session details and events", path: "M15.5 10a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zm-1.6 3.9L20 20"},
+  stop: {description: "Stop this sandbox and clear its saved chats", path: "M7 7h10v10H7z"},
+};
+function sessionAction(icon, label, callback, disabled = false) {
+  const control = button(label, callback, disabled);
+  control.className = "session-icon-button";
+  control.setAttribute("aria-label", label);
+  const {description, path: drawing} = sessionActionIcons[icon];
+  control.setAttribute("aria-description", description);
+
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(svg.namespaceURI, "path");
+  path.setAttribute("d", drawing);
+  svg.append(path);
+  control.replaceChildren(svg);
+  return control;
+}
+
 function render(sessions) {
   lastSessions = sessions;
   const filter = $("#session-state-filter").value;
   const visible = sessions.filter(s => filter === "all" || (filter === "active" ? ["ready", "provisioning", "stopping"].includes(s.state) : s.state === filter));
+  const signature = JSON.stringify([filter, visible, quotaLimit, sessions.length, currentPrincipal, organizationSSO]);
+  const active = sessions.filter(session => ["ready", "provisioning", "stopping"].includes(session.state)).length;
+  $("#active-total").textContent = `${active} / ${quotaLimit}`;
+  $("#session-count").textContent = String(active);
+  if (signature === renderedSessions) return;
+  renderedSessions = signature;
   $("#session-rows").replaceChildren();
-  const active = sessions.filter((session) => session.state === "ready").length;
-  $("#active-total").textContent = `${active} / ${quotaLimit}`; $("#session-count").textContent = String(sessions.length);
   $("#empty-state").hidden = visible.length !== 0;
-  $("#empty-state strong").textContent = "No sessions match this view";
-  $("#empty-state span").textContent = sessions.length ? "Choose another state filter to view session history." : "Create your first session to get started.";
+  $("#empty-state strong").textContent = filter === "active" ? "No active sessions" : "No sessions match this view";
+  $("#empty-state span").textContent = filter === "active"
+    ? "Select New session to start Codex."
+    : "Choose another state filter to see more sessions.";
   for (const session of [...visible].reverse()) {
     const row = document.createElement("tr");
     const state = session.stop_reason === "expired" ? "Expired" : session.state === "ready" ? "Login-ready" : session.state;
     const expiry = session.expires ? new Date(session.expires * 1000).toLocaleString() : "No expiry (legacy)";
-    for (const value of [`${session.owner || "local-pilot"} · ${session.id.slice(0, 8)}`, state, session.runtime, expiry]) {
-      const cell = document.createElement("td"); cell.textContent = value; row.append(cell);
+    const owner = textNode("td", session.owner || "local-pilot", "session-owner");
+    owner.append(textNode("code", session.id.slice(0, 8)));
+    const stateCell = document.createElement("td");
+    const stateStyle = session.state === "ready" ? "pass" : session.state === "failed" ? "fail"
+      : session.state === "provisioning" || session.state === "stopping" ? "review" : "muted-pill";
+    stateCell.append(pill(state, stateStyle));
+    row.append(owner, stateCell);
+    for (const [label, value] of [["Runtime", session.runtime], ["Expires", expiry]]) {
+      const cell = textNode("td", value);
+      cell.dataset.label = label;
+      row.append(cell);
     }
     const actions = document.createElement("td");
-    actions.append(button("Inspect", async () => {
+    actions.className = "session-actions";
+    if (session.state === "ready" && session.owner === currentPrincipal && !organizationSSO) {
+      for (const [kind, label] of [["attach", "Open Codex"], ["resume", "Resume chat"], ["login", "Login"]]) {
+        const control = sessionAction(kind, label, () => {
+          $("#terminal-frame").src = `/terminal.html?session=${encodeURIComponent(session.id)}&mode=${kind}`;
+          $("#terminal-dialog").showModal();
+        });
+        if (kind === "attach") control.classList.add("session-primary");
+        actions.append(control);
+      }
+    }
+    actions.append(sessionAction("inspect", "Inspect", async () => {
       const [info, events] = await Promise.all([api(`/api/sessions/${session.id}`), api(`/api/sessions/${session.id}/events`)]);
       $("#event-output").textContent = events.map((e) => `${new Date(e.at * 1000).toLocaleString()} · ${e.action} · ${e.state}`).join("\n") || "No events.";
       details("Session details", "Current worker metadata. Login status is not inferred from the ready state.", JSON.stringify(info, null, 2));
     }));
-    for (const kind of ["login", "attach"]) actions.append(button(kind === "login" ? "Login" : "Open Codex", async () => {
-      $("#terminal-frame").src = `/terminal.html?session=${encodeURIComponent(session.id)}&mode=${kind}`;
-      $("#terminal-dialog").showModal();
-    }, session.state !== "ready" || session.owner !== currentPrincipal || organizationSSO));
-    actions.append(button("Stop", async () => {
-      if (!window.confirm("Stop this session? Its temporary login home will be deleted. Your managed workspace will be kept.")) return;
-      await api(`/api/sessions/${session.id}/stop`, {}); toast("Session stopped. Workspace retained."); await refresh();
-    }, session.state === "stopped"));
+    if (session.state !== "stopped") {
+      const stop = sessionAction("stop", "Stop", () => {
+        sessionToStop = session.id;
+        $("#session-stop-copy").textContent = `Session ${session.id.slice(0, 8)}`;
+        $("#session-stop-error").textContent = "";
+        stopDialog.showModal();
+      }, session.state === "stopping");
+      stop.classList.add("session-stop");
+      actions.append(stop);
+    }
     row.append(actions); $("#session-rows").append(row);
   }
 }
-async function refresh() {
+let sessionRefresh = null, sessionPollingReady = false;
+const sessionRefreshInterval = 5000;
+
+function refresh({afterChange = false} = {}) {
+  if (sessionRefresh) return afterChange ? sessionRefresh.then(() => refresh()) : sessionRefresh;
+  sessionRefresh = loadSessions().finally(() => { sessionRefresh = null; });
+  return sessionRefresh;
+}
+
+async function loadSessions() {
   try {
     const result = await api("/api/sessions"); quotaLimit = result.quota; render(result.sessions); $("#quota-label").textContent = `${result.quota} session limit · ${result.global_quota || 5} across worker`;
     const cleanup = result.cleanup;
@@ -84,12 +149,17 @@ async function refresh() {
     const healthy = resident?.active && !resident.stale && resident.last_success && !resident.error;
     const fallback = cleanup?.last_success && !cleanup.error;
     const message = healthy
-      ? "New sessions expire in one hour. The VM service checks every 30s, even with this backend closed. VM/Mac suspension pauses cleanup; legacy sessions need manual stop."
+      ? "The VM checks for expired sessions every 30 seconds while it is running. Legacy sessions need manual stop."
       : fallback
         ? "VM cleanup needs attention. The Mac backend is providing fallback cleanup while running. Legacy sessions need manual stop."
         : "Cleanup needs attention. Check the VM service and stop sessions manually if needed.";
     notice(true, healthy ? "Resident cleanup is healthy" : "Resident cleanup needs attention", message);
+    const checkedAt = new Date().toLocaleTimeString();
+    $("#session-refresh-status").textContent = `Last checked at ${checkedAt}.`;
   } catch (error) {
+    renderedSessions = "";
+    lastSessions = [];
+    $("#session-refresh-status").textContent = "Session state unavailable. Retrying automatically.";
     $("#session-rows").replaceChildren(); $("#active-total").textContent = "—"; $("#session-count").textContent = "—";
     $("#empty-state").hidden = true; notice(false, "Worker unavailable", `Actions are disabled until the connection returns (${error.message}).`);
   }
@@ -97,17 +167,48 @@ async function refresh() {
 $("#create-session").addEventListener("click", () => action(async () => {
   createKey ||= crypto.randomUUID();
   const session = await api("/api/sessions", { policy_id: "codex-tls-pilot-v1" }, createKey);
-  createKey = null; toast(session.state === "ready" ? `Session ${session.id.slice(0, 8)} is ready for private login.` : `Request resolved to session state: ${session.state}.`); await refresh();
+  createKey = null; toast(session.state === "ready" ? `Session ${session.id.slice(0, 8)} is ready for private login.` : `Request resolved to session state: ${session.state}.`); await refresh({afterChange: true});
 }));
 $("#refresh-sessions").addEventListener("click", () => action(async () => { await refresh(); await refreshMonitoring(); await refreshJournal(); }));
+const stopDialog = $("#session-stop-dialog");
+let sessionToStop = null, stopPending = false;
+$("#cancel-session-stop").addEventListener("click", () => { if (!stopPending) stopDialog.close(); });
+stopDialog.addEventListener("cancel", event => { if (stopPending) event.preventDefault(); });
+stopDialog.addEventListener("close", () => { sessionToStop = null; });
+$("#session-stop-form").addEventListener("submit", event => {
+  event.preventDefault();
+  if (!sessionToStop || busy || stopPending) return;
+  void action(async () => {
+    stopPending = true;
+    $("#confirm-session-stop").disabled = true;
+    $("#cancel-session-stop").disabled = true;
+    $("#session-stop-error").textContent = "";
+    try {
+      await api(`/api/sessions/${sessionToStop}/stop`, {});
+      stopDialog.close();
+      toast("Session stopped. Workspace retained.");
+      await refresh({afterChange: true});
+    } catch (error) {
+      $("#session-stop-error").textContent = `Could not stop the session (${error.message}).`;
+    } finally {
+      stopPending = false;
+      $("#confirm-session-stop").disabled = false;
+      $("#cancel-session-stop").disabled = false;
+    }
+  });
+});
 $("#close-dialog").addEventListener("click", () => dialog.close());
 $("#copy-command").addEventListener("click", async () => { try { await navigator.clipboard.writeText(commandToCopy); toast("Command copied."); } catch { toast("Select the command and copy it manually."); } });
 $("#date-label").textContent = new Intl.DateTimeFormat("en-IN", {dateStyle: "full", timeZone: "Asia/Kolkata"}).format(new Date()) + " · LOCAL PILOT";
 (async () => {
-  try { csrf = (await api("/api/bootstrap")).csrf; await refreshIdentity(); await refresh(); await refreshMonitoring(); await refreshJournal(); await loadHistory(true); await refreshRules(); await refreshWorkspace(); }
+  try { csrf = (await api("/api/bootstrap")).csrf; await refreshIdentity(); sessionPollingReady = true; await refresh(); await refreshMonitoring(); await refreshJournal(); await loadHistory(true); await refreshRules(); await refreshWorkspace(); if (location.hash === "#export-reviews") await refreshExportReviews(); }
   catch { notice(false, "Local backend unavailable", "Start scripts/serve_session_console.py and open its loopback URL."); }
 })();
-setInterval(() => { if (!busy && csrf) refresh(); }, 8000);
+function refreshVisibleSessions() {
+  if (sessionPollingReady && csrf && !busy && !document.hidden) void refresh();
+}
+setInterval(refreshVisibleSessions, sessionRefreshInterval);
+document.addEventListener("visibilitychange", refreshVisibleSessions);
 
 let monitorBusy = false, signals = [], approvedHosts = [];
 const controlNames = ["Runtime", "Non-root user", "Read-only root", "No new privileges", "Dropped capabilities", "Resource limits", "Internal agent network", "Workspace / CA mount boundary", "Gateway domain configuration"];
@@ -179,7 +280,36 @@ $("#domain-form").addEventListener("submit", event => {
   const valid = host.length <= 253 && host.split(".").every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label));
   $("#domain-result").textContent = !valid ? "Enter a hostname only, without a URL scheme, port or path." : approvedHosts.includes(host) ? `${host}: allowed by the HTTPS hostname policy (port 443). This does not guarantee endpoint access.` : `${host}: blocked by the default-deny policy. IP literals and unapproved subdomains are not allowed.`;
 });
-function updateNavigation() { const hash = location.hash || "#overview"; for (const link of document.querySelectorAll('nav a[href^="#"]')) link.classList.toggle("active", link.hash === hash); const titles = {"#overview":"Overview", "#sessions":"Sessions", "#workspace":"Workspace storage", "#activity":"Lifecycle events", "#policy":"Policy checks", "#telemetry":"Telemetry", "#security":"Suspicious activity", "#domains":"Blocked sites", "#alerts":"Alerts", "#history":"Event history", "#alert-rules":"Detection rules"}; $(".breadcrumb strong").textContent = titles[hash] || "Overview"; }
+const consoleViews = {
+  overview: "Overview", sessions: "Sessions", workspace: "Workspace storage", "export-reviews": "Export reviews",
+  activity: "Lifecycle events", policy: "Policy checks", telemetry: "Telemetry",
+  security: "Suspicious activity", domains: "Allowed & blocked sites", alerts: "Alerts",
+  history: "Event history", "alert-rules": "Detection rules",
+};
+function updateNavigation() {
+  const requested = location.hash.slice(1);
+  const view = Object.hasOwn(consoleViews, requested) ? requested : "overview";
+  for (const section of document.querySelectorAll(".content > section")) {
+    const routes = section.dataset.consoleView || section.id;
+    section.hidden = !routes.split(" ").includes(view);
+  }
+  for (const link of document.querySelectorAll('nav a[href^="#"]')) {
+    const active = link.hash === `#${view}`;
+    link.classList.toggle("active", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  $("#view-label").textContent = consoleViews[view];
+  $("#mobile-view").value = view;
+  if (view === "sessions" || view === "overview") refreshVisibleSessions();
+  if (view === "workspace" && csrf) refreshWorkspace();
+  if (view === "export-reviews" && csrf) refreshExportReviews();
+}
+$("#mobile-view").addEventListener("change", event => { location.hash = event.target.value; });
+$(".skip-link").addEventListener("click", event => {
+  event.preventDefault();
+  $("#main-content").focus();
+});
 window.addEventListener("hashchange", updateNavigation); updateNavigation();
 setInterval(() => { if (csrf && !busy) refreshMonitoring(); }, 30000);
 
@@ -276,8 +406,18 @@ async function refreshIdentity() {
 
 $("#sign-out").addEventListener("click", () => action(async () => { await api("/auth/logout", {}); csrf = ""; window.location.assign("/login"); }));
 
-$("#close-terminal").addEventListener("click",()=>$("#terminal-dialog").close());
-$("#terminal-dialog").addEventListener("close",()=>{ $("#terminal-frame").src="about:blank"; });
+const terminalDialog = $("#terminal-dialog");
+const terminalSizeToggle = $("#toggle-terminal-size");
+terminalSizeToggle.addEventListener("click", () => {
+  const expanded = terminalDialog.classList.toggle("terminal-expanded");
+  terminalSizeToggle.textContent = expanded ? "Restore size" : "Enlarge";
+});
+$("#close-terminal").addEventListener("click", () => terminalDialog.close());
+terminalDialog.addEventListener("close", () => {
+  $("#terminal-frame").src = "about:blank";
+  terminalDialog.classList.remove("terminal-expanded");
+  terminalSizeToggle.textContent = "Enlarge";
+});
 
 let workspaceBusy = false;
 function storageSize(bytes) {
@@ -290,13 +430,21 @@ async function refreshWorkspace() {
   $("#workspace-status").textContent = "Measuring workspace metadata…";
   try {
     const data = await api("/api/workspace");
+    const enforced = data.hard_quota_enforced;
     $("#workspace-usage").textContent = storageSize(data.allocated_bytes);
-    $("#workspace-budget").textContent = data.hard_quota_enforced
-      ? `${storageSize(data.quota_bytes)} hard quota · ${storageSize(data.quota_remaining_bytes)} remaining`
-      : `${storageSize(data.budget_bytes)} per user · advisory; not a hard quota`;
-    $("#workspace-quota-note").textContent = data.hard_quota_enforced
-      ? "Filesystem quota enforcement is verified for this workspace. Quota accounting includes all charged blocks; the readable-file sample below may differ."
-      : "Hard storage quotas are not enforced.";
+    $("#workspace-budget").textContent = enforced ? storageSize(data.quota_bytes) : storageSize(data.budget_bytes);
+    const badge = $("#workspace-quota-badge");
+    badge.textContent = enforced ? "Enforced quota" : "Advisory budget";
+    badge.className = `status-pill ${enforced ? "pass" : "review"}`;
+    const hasQuotaUsage = enforced && Number.isFinite(data.quota_used_bytes) && data.quota_bytes > 0;
+    $("#workspace-meter-wrap").hidden = !hasQuotaUsage;
+    if (hasQuotaUsage) {
+      $("#workspace-meter").value = Math.min(1, Math.max(0, data.quota_used_bytes / data.quota_bytes));
+      $("#workspace-meter-caption").textContent = `${storageSize(data.quota_remaining_bytes)} remaining`;
+    }
+    $("#workspace-quota-note").textContent = enforced
+      ? "Quota accounting includes filesystem blocks and can differ from the readable-file sample."
+      : "Storage usage is reported for reference.";
     $("#workspace-active").textContent = String(data.active_sessions);
     $("#workspace-deletion-history").textContent = (data.deletion_history || []).map(item => `${item.outcome} · ${new Date(item.at*1000).toLocaleString()}`).join("; ") || "No recorded deletion attempts";
     $("#workspace-status").textContent = data.state === "not_created"
@@ -305,6 +453,9 @@ async function refreshWorkspace() {
         ? `Workspace retained for ${data.owner}. Usage is incomplete; budget status is unknown.`
         : `Workspace retained for ${data.owner} · ${data.over_budget ? "Over the reporting budget" : "Within the reporting budget"} · sampled ${new Date(data.sampled_at*1000).toLocaleString()}.`;
   } catch {
+    $("#workspace-meter-wrap").hidden = true;
+    $("#workspace-quota-badge").textContent = "Unavailable";
+    $("#workspace-quota-badge").className = "status-pill review";
     $("#workspace-usage").textContent = "Unknown";
     $("#workspace-active").textContent = "Unknown";
     $("#workspace-quota-note").textContent = "Quota enforcement could not be verified. Do not treat stale storage information as healthy.";
@@ -325,7 +476,15 @@ $("#export-workspace").addEventListener("click", async () => {
   try {
     const response = await fetch("/api/workspace/export", {method:"POST", credentials:"same-origin", cache:"no-store",
       headers:{"Content-Type":"application/json", "X-POC-CSRF":csrf}, body:"{}"});
-    if (!response.ok) { const error = await response.json(); throw new Error(error.error || "export_failed"); }
+    if (!response.ok) {
+      const error = await response.json();
+      if (error.error === "workspace_export_approval_required") {
+        const review = await api("/api/workspace/export-request", {});
+        status.textContent = review.state === "approved" ? "Your request has been approved. Retry the download." : "Request sent. Follow its status in Export reviews.";
+        return;
+      }
+      throw new Error(error.error || "export_failed");
+    }
     const url = URL.createObjectURL(await response.blob()), link = document.createElement("a");
     link.href = url; link.download = "workspace.tar"; document.body.append(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -334,6 +493,108 @@ $("#export-workspace").addEventListener("click", async () => {
     status.textContent = error.message === "workspace_in_use" ? "Stop all your sessions before exporting this workspace." : `Export unavailable (${error.message}). No partial archive was returned.`;
   } finally { button.disabled = false; }
 });
+
+const exportReviewDialog = $("#export-review-dialog");
+let selectedExportReview = null, exportReviewPending = false, exportReviewLoading = false;
+let exportReviewSignature = "", exportReviewRefreshQueued = false;
+const reviewLabels = {
+  pending: "Awaiting review", approved: "Approved", denied: "Denied",
+  used: "Used", expired: "Expired", superseded: "Replaced",
+};
+function showExportDecision(request, decision) {
+  selectedExportReview = {id: request.id, decision};
+  const approving = decision === "approve";
+  $("#export-review-title").textContent = approving ? "Approve this export?" : "Deny this export?";
+  $("#export-review-copy").textContent = approving
+    ? `Allow ${request.owner} one download of their workspace archive within five minutes.`
+    : `Decline the workspace archive request from ${request.owner}.`;
+  $("#confirm-export-review").textContent = approving ? "Approve export" : "Deny export";
+  $("#export-review-error").textContent = "";
+  exportReviewDialog.showModal();
+}
+
+async function refreshExportReviews() {
+  if (exportReviewPending) return;
+  if (exportReviewLoading) {
+    exportReviewRefreshQueued = true;
+    return;
+  }
+  exportReviewLoading = true;
+  const status = $("#export-review-status"), list = $("#export-review-list");
+  $("#refresh-export-reviews").disabled = true;
+  try {
+    const data = await api("/api/workspace/export-reviews");
+    const member = data.mode === "member";
+    const requests = member ? (data.request ? [data.request] : []) : data.requests;
+    status.textContent = member
+      ? (data.request?.state === "approved" ? "Your export is approved. Download it from Workspace storage."
+        : data.request ? "Your latest workspace export request." : "Request an archive from Workspace storage.")
+      : requests.length ? `${requests.length}${data.more ? "+" : ""} pending ${requests.length === 1 ? "request" : "requests"}`
+        : "No export requests awaiting review.";
+    $("#export-review-workspace").hidden = !member;
+    const signature = JSON.stringify(data);
+    if (signature === exportReviewSignature) return;
+    exportReviewSignature = signature;
+    list.replaceChildren();
+    for (const request of requests) {
+      const row = textNode("li", "", "export-review-row");
+      const description = textNode("div", "", "export-review-description");
+      description.append(textNode("strong", member ? "Workspace archive" : request.owner));
+      description.append(textNode("code", request.id));
+      if (request.state === "pending" || request.state === "approved") {
+        description.append(textNode("small", `Expires ${new Date(request.expires * 1000).toLocaleString()}`));
+      }
+      row.append(description, pill(reviewLabels[request.state] || request.state,
+        request.state === "approved" ? "pass" : request.state === "denied" ? "fail" : "muted-pill"));
+      if (!member) {
+        const controls = textNode("div", "", "export-review-controls");
+        for (const [decision, label, style] of [["deny", "Deny", "secondary-button"], ["approve", "Approve", "primary-button"]]) {
+          const control = textNode("button", label, style);
+          control.setAttribute("aria-label", `${label} export for ${request.owner}`);
+          control.addEventListener("click", () => showExportDecision(request, decision));
+          controls.append(control);
+        }
+        row.append(controls);
+      }
+      list.append(row);
+    }
+  } catch {
+    exportReviewSignature = "";
+    list.replaceChildren();
+    $("#export-review-workspace").hidden = true;
+    status.textContent = "Export reviews are unavailable. Refresh to try again.";
+  } finally {
+    exportReviewLoading = false;
+    $("#refresh-export-reviews").disabled = false;
+    if (exportReviewRefreshQueued) {
+      exportReviewRefreshQueued = false;
+      refreshExportReviews();
+    }
+  }
+}
+$("#refresh-export-reviews").addEventListener("click", refreshExportReviews);
+$("#cancel-export-review").addEventListener("click", () => { if (!exportReviewPending) exportReviewDialog.close(); });
+exportReviewDialog.addEventListener("cancel", event => { if (exportReviewPending) event.preventDefault(); });
+$("#export-review-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (exportReviewPending || !selectedExportReview) return;
+  exportReviewPending = true;
+  $("#confirm-export-review").disabled = $("#cancel-export-review").disabled = true;
+  const {id, decision} = selectedExportReview;
+  try {
+    await api(`/api/workspace/export-reviews/${id}`, {decision});
+    exportReviewDialog.close();
+    toast(decision === "approve" ? "Export approved." : "Export denied.");
+  } catch (error) {
+    $("#export-review-error").textContent = error.message === "workspace_export_review_invalid"
+      ? "This request expired or has already been reviewed." : "Unable to record the decision.";
+  } finally {
+    exportReviewPending = false;
+    $("#confirm-export-review").disabled = $("#cancel-export-review").disabled = false;
+    await refreshExportReviews();
+  }
+});
+setInterval(() => { if (csrf && location.hash === "#export-reviews" && !exportReviewDialog.open) refreshExportReviews(); }, 15000);
 
 let workspaceDeletion = null, workspaceDeletionBusy = false;
 const deletionDialog = $("#workspace-delete-dialog");

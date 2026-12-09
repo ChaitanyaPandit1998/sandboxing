@@ -56,12 +56,59 @@ class MonitoringTests(unittest.TestCase):
         worker = SimpleNamespace(root=pathlib.Path('/private-state'), volume='owned-volume', names=lambda sid: {'internal': 'isolated-network'})
         agent = {'Config': {'User': '10001:10001'}, 'HostConfig': {'Runtime': 'runsc-stable-20261109', 'ReadonlyRootfs': True,
                   'SecurityOpt': ['no-new-privileges=true'], 'CapDrop': ['ALL'], 'CapAdd': [], 'Privileged': False,
-                  'NanoCpus': 1000000000, 'Memory': 1073741824, 'PidsLimit': 128},
+                  'NanoCpus': 1000000000, 'Memory': 1073741824, 'PidsLimit': 128,
+                  'Tmpfs': {'/tmp': 'size=256m,uid=10001,gid=10001,nosuid,nodev',
+                            '/home/agent': 'size=512m,uid=10001,gid=10001,nosuid,nodev'}},
                  'NetworkSettings': {'Networks': {'isolated-network': {}}},
-                 'Mounts': [{'Type': 'volume', 'Name': 'owned-volume', 'Destination': '/workspace'},
+                 'Mounts': [{'Type': 'volume', 'Name': 'owned-volume', 'Destination': '/workspace', 'RW': True},
                             {'Type': 'bind', 'Source': '/private-state/session/ca.pem', 'Destination': '/trust/ca.pem', 'RW': False}]}
-        gateway = {'Config': {'Env': ['POC_ALLOWED_HOSTS=auth.openai.com,chatgpt.com,api.openai.com']}}
+        gateway = {'Config': {'Env': ['POC_ALLOWED_HOSTS=auth.openai.com,chatgpt.com,api.openai.com'],
+                              'Entrypoint': ['mitmdump'],
+                              'Cmd': ['-q', '--listen-port', '3128', '--set', 'confdir=/tmp/ca',
+                                      '--set', 'connection_strategy=lazy', '--set', 'upstream_cert=false',
+                                      '--set', 'rawtcp=false', '--set', 'http2=false',
+                                      '--set', 'ssl_insecure=false', '--set', 'validate_inbound_headers=true',
+                                      '-s', '/opt/addon.py']}}
         return worker, agent, gateway, {'Internal': True}
+
+    def test_mount_boundary_requires_private_tmpfs_and_exact_mounts(self):
+        worker, agent, gateway, network = self.fixtures()
+
+        def status(candidate):
+            checks = monitor.policy_checks(worker, 'session', candidate, gateway, network)
+            return next(check['status'] for check in checks if check['name'] == 'Workspace / CA mount boundary')
+
+        self.assertEqual(status(agent), 'pass')
+        mutations = {
+            'missing temporary home': lambda a: a['HostConfig']['Tmpfs'].pop('/home/agent'),
+            'unsafe temporary home flags': lambda a: a['HostConfig']['Tmpfs'].update({'/home/agent': 'size=512m'}),
+            'unexpected tmpfs target': lambda a: a['HostConfig']['Tmpfs'].update({'/etc': 'nodev,nosuid'}),
+            'duplicate workspace mount': lambda a: a['Mounts'].append(dict(a['Mounts'][0])),
+            'read-only workspace': lambda a: a['Mounts'][0].update(RW=False),
+            'CA mount missing read-only flag': lambda a: a['Mounts'][1].pop('RW'),
+            'inherited mounts': lambda a: a['HostConfig'].update(VolumesFrom=['other']),
+            'host device': lambda a: a['HostConfig'].update(Devices=[{'PathOnHost': '/dev/null'}]),
+        }
+        for name, mutate in mutations.items():
+            with self.subTest(name=name):
+                candidate = copy.deepcopy(agent)
+                mutate(candidate)
+                self.assertEqual(status(candidate), 'fail')
+
+    def test_gateway_detects_weakened_https_configuration(self):
+        worker, agent, gateway, network = self.fixtures()
+        changes = {'ssl_insecure=false': 'ssl_insecure=true',
+                   'validate_inbound_headers=true': 'validate_inbound_headers=false',
+                   'rawtcp=false': 'rawtcp=true',
+                   'connection_strategy=lazy': 'connection_strategy=eager'}
+        for approved, altered in changes.items():
+            with self.subTest(option=altered):
+                candidate = copy.deepcopy(gateway)
+                args = candidate['Config']['Cmd']
+                args[args.index(approved)] = altered
+                checks = monitor.policy_checks(worker, 'session', agent, candidate, network)
+                result = next(c for c in checks if c['name'] == 'Gateway domain configuration')
+                self.assertEqual(result['status'], 'fail')
 
     def test_weakened_configurations_are_detected(self):
         w, agent, gateway, network = self.fixtures()

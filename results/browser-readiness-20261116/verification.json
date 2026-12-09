@@ -1,0 +1,15 @@
+{
+  "recorded_at": "2026-11-16T23:24:59+05:30",
+  "final_reconciler_active": true,
+  "final_reconciler_stale": false,
+  "final_reconciler_error": null,
+  "running_managed_containers_after_cleanup": 0,
+  "source_sha256": {
+    "scripts/measure_pilot_health.py": "4621f772e203b5e46d18e62cbf0315f492094c56ddfd89f58dc2c159994edf14"
+  },
+  "browser_timings_trial_count": 5,
+  "health_sample_count": 21,
+  "continuous_availability_established": false,
+  "authenticated_browser_p95_established": false,
+  "syntax_and_doc_link_checks_passed": true
+}

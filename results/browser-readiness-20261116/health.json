@@ -1,0 +1,204 @@
+{
+  "samples": [
+    {
+      "elapsed_seconds": 0.0,
+      "gap_seconds": null,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 15.005,
+      "gap_seconds": 15.005,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 30.001,
+      "gap_seconds": 14.996,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 45.003,
+      "gap_seconds": 15.002,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 60.005,
+      "gap_seconds": 15.003,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 75.005,
+      "gap_seconds": 15.0,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 90.005,
+      "gap_seconds": 15.0,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 105.001,
+      "gap_seconds": 14.996,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 120.005,
+      "gap_seconds": 15.005,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 135.005,
+      "gap_seconds": 15.0,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 150.038,
+      "gap_seconds": 15.032,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 165.0,
+      "gap_seconds": 14.963,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 180.003,
+      "gap_seconds": 15.003,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 195.001,
+      "gap_seconds": 14.997,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 210.001,
+      "gap_seconds": 15.0,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 225.0,
+      "gap_seconds": 15.0,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 240.005,
+      "gap_seconds": 15.005,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 255.005,
+      "gap_seconds": 15.0,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 270.004,
+      "gap_seconds": 14.998,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 285.004,
+      "gap_seconds": 15.0,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    },
+    {
+      "elapsed_seconds": 300.005,
+      "gap_seconds": 15.001,
+      "healthy_sessions": 5,
+      "collector_active": true,
+      "collector_stale": false,
+      "collector_error": null,
+      "quota_service_active": true
+    }
+  ],
+  "sample_interval_seconds": 15,
+  "target_window_seconds": 300,
+  "reconciler_restarted": true,
+  "error": null,
+  "cleanup_errors": [],
+  "active_sessions_after_cleanup": 0,
+  "hard_quota_enforced": true,
+  "original_and_target_still_match": true,
+  "model_requests": 0,
+  "workspace_writes": 0,
+  "passed": true
+}

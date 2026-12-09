@@ -9,6 +9,7 @@ import subprocess
 import threading
 import time
 import unittest
+from unittest.mock import patch
 import uuid
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -32,6 +33,10 @@ class FakeAdapter:
                 'prepare-workspace-deletion': {'token':'b'*64,'owner':'local-pilot','expires':time.time()+60,'confirmation':'DELETE WORKSPACE','irreversible':True},
                 'delete-workspace': {'deleted':True,'owner':'local-pilot','audit_id':1},
                 'export-workspace': {'archive_base64':base64.b64encode(b'bounded-test-archive').decode()},
+                'request-workspace-export': {'id':'a'*32,'owner':'member-one','state':'pending','expires':time.time()+900},
+                'workspace-export-reviews': {'mode': 'operator', 'requests': [], 'more': False},
+                'approve-workspace-export': {'state': 'approved'},
+                'deny-workspace-export': {'state': 'denied'},
                 'workspace': {'owner':'local-pilot','state':'retained','allocated_bytes':4096,'budget_bytes':5*1024**3,'hard_quota_enforced':False},
                 'monitor': {'sampled_at': 1, 'allowed_hosts': ['auth.openai.com'], 'sessions': [], 'signals': []},
                 'alert-rules': {'version':'pilot-review-v1','rules':[],'enforcement':'review_only','editable_in_ui':False,'automatic_session_stop':False},
@@ -116,6 +121,47 @@ class ConsoleTests(unittest.TestCase):
         self.assertEqual(headers['Content-Disposition'],'attachment; filename="workspace.tar"')
         self.assertEqual(self.server.adapter.calls[-1],('export-workspace',()))
 
+    def test_workspace_export_review_request_is_owner_bound(self):
+        path = '/api/workspace/export-request'
+        self.assertEqual(self.request(path, 'POST', {})[0], 403)
+        self.bootstrap()
+        self.assertEqual(self.request(path)[0], 405)
+        self.assertEqual(self.request(path, 'POST', {'owner':'foreign'})[0], 400)
+        code, _, body = self.request(path, 'POST', {})
+        self.assertEqual(code, 202)
+        self.assertEqual(json.loads(body)['state'], 'pending')
+        self.assertEqual(self.server.adapter.calls[-1], ('request-workspace-export', ()))
+        with patch.object(self.server.adapter, 'run', side_effect=RuntimeError('workspace_export_approval_required')):
+            self.assertEqual(self.request('/api/workspace/export', 'POST', {})[0], 403)
+
+    def test_export_review_queue_and_decisions_require_trusted_identity(self):
+        queue = '/api/workspace/export-reviews'
+        decision = f'{queue}/{SID}'
+        self.assertEqual(self.request(queue)[0], 401)
+        self.bootstrap()
+        code, headers, body = self.request(queue)
+        self.assertEqual(code, 200)
+        self.assertEqual(headers['Cache-Control'], 'no-store')
+        self.assertEqual(json.loads(body)['mode'], 'operator')
+        self.assertEqual(self.server.adapter.calls[-1], ('workspace-export-reviews', ()))
+        calls = len(self.server.adapter.calls)
+        self.assertEqual(self.request(queue + '?owner=foreign')[0], 400)
+        self.assertEqual(self.request(queue, 'POST', {})[0], 405)
+        self.assertEqual(self.request(decision)[0], 405)
+        self.assertEqual(self.request(decision, 'POST', {'decision': 'approve'},
+                                      headers={'X-POC-CSRF': 'bad'})[0], 403)
+        for bad in ({}, {'decision': 'yes'}, {'decision': 'approve', 'reviewer': 'foreign'}):
+            self.assertEqual(self.request(decision, 'POST', bad)[0], 400)
+        self.assertEqual(len(self.server.adapter.calls), calls)
+        for verb in ('approve', 'deny'):
+            self.assertEqual(self.request(decision, 'POST', {'decision': verb})[0], 200)
+            self.assertEqual(self.server.adapter.calls[-1], (f'{verb}-workspace-export', (SID,)))
+        for error, expected in (('operator_required', 403),
+                                ('workspace_export_self_review', 403),
+                                ('workspace_export_review_invalid', 409)):
+            with patch.object(self.server.adapter, 'run', side_effect=RuntimeError(error)):
+                self.assertEqual(self.request(decision, 'POST', {'decision': 'approve'})[0], expected)
+
     def test_workspace_requires_auth_and_rejects_owner_selection_and_mutation(self):
         self.assertEqual(self.request('/api/workspace')[0],401)
         self.bootstrap()
@@ -176,7 +222,7 @@ class ConsoleTests(unittest.TestCase):
         status, headers, data = self.request('/')
         self.assertEqual(status, 200)
         self.assertEqual(headers['X-Frame-Options'], 'DENY')
-        self.assertIn(b'REAL WORKER STATE', data)
+        self.assertIn(b'id="worker-indicator"', data)
         for path in ['/app.js', '/styles.css', '/console.css', '/docs/README.md']:
             self.assertEqual(self.request(path)[0], 200)
 

@@ -1,0 +1,60 @@
+{
+  "startup": {
+    "active": 0,
+    "quota": 5368709120,
+    "enforced": true,
+    "copies_match": true,
+    "collector": true,
+    "quota_service": true
+  },
+  "cleanup": {
+    "active": 0,
+    "quota": 5368709120,
+    "enforced": true,
+    "copies_match": true,
+    "collector": true,
+    "quota_service": true
+  },
+  "batches": [
+    {
+      "batch": 1,
+      "welcome_seconds": [
+        2.3549,
+        1.8986,
+        2.1389,
+        2.4659,
+        2.2539
+      ],
+      "all_five_open": true,
+      "all_relays_reaped": true
+    },
+    {
+      "batch": 2,
+      "welcome_seconds": [
+        1.2017,
+        1.8841,
+        1.4139,
+        2.0949,
+        1.7347
+      ],
+      "all_five_open": true,
+      "all_relays_reaped": true
+    },
+    {
+      "batch": 3,
+      "welcome_seconds": [
+        1.2195,
+        1.4153,
+        2.0718,
+        1.6613,
+        1.8128
+      ],
+      "all_five_open": true,
+      "all_relays_reaped": true
+    }
+  ],
+  "error": null,
+  "cleanup_errors": [],
+  "model_requests": 0,
+  "scope": "actual console HTTP and guest PTY; timings exclude browser rendering and sign-in"
+}

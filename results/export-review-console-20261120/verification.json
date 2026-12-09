@@ -1,0 +1,12 @@
+{
+  "regression_suite": {
+    "passed": 164,
+    "skipped": 23
+  },
+  "deployed_http": "live.json",
+  "browser": {
+    "view": "Export reviews",
+    "worker_online": true,
+    "empty_operator_queue": true
+  }
+}

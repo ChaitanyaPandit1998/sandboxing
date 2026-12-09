@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for Sandbox Console alerts to email
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+Unit=gvisor-poc-alert-email@dispatch.service
+
+[Install]
+WantedBy=timers.target

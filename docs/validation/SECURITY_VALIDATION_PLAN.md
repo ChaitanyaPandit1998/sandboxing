@@ -83,3 +83,22 @@ For each case, save:
 - Pass/fail, cleanup result, and any deviation from the planned case.
 - A minimal reproduction and issue reference for any unexpected behavior.
 
+
+
+## Managed pilot filesystem and approval acceptance
+
+The managed agent's writable project data is limited to its assigned persistent workspace, with private memory-backed mounts for temporary files and its login home. The gateway CA is the only approved host bind and is read-only. The worker checks the exact mounts, tmpfs options and absence of inherited mounts or host devices before marking a new session ready. The same check feeds local policy monitoring. Use synthetic markers to validate sensitive host, worker state, Docker socket, credential and foreign-workspace boundaries. Keep user-owned secrets outside test fixtures.
+
+The HTTPS gateway should deny traffic outside its exact approved host list and require consistent HTTPS identity at each gateway check. Track the remaining [gateway acceptance matrix](../security/TLS_GATEWAY.md) separately from filesystem validation.
+
+For approval, start with actions that cross an external boundary or change privileges, credentials, access or retention. An explicit trusted operator decision should bind the action, target and expiration, with a record of approval or denial. Treat untrusted repository, tool and network content as data when it requests a privileged action. Check refusal, user authorization and audit behavior using harmless fixtures. Model-level prompt handling and application approval enforcement are separate controls.
+
+The new mount check passed live against Docker metadata. A simulated reject blocked readiness and cleaned up the disposable resources. [Live checks](../../results/security-operations-20261120/live.json).
+
+
+A quota-backed follow-up used a disposable non-root agent. The guest-only synthetic marker and selected Docker socket, root SSH and gateway-private paths were not readable. The mounted public CA was readable and rejected a write-access request. The owned workspace and private temporary home accepted synthetic writes. Only the approved paths were probed and no credential files were read. Keep the HTTPS gateway and application approval acceptance items open. [Live results](../../results/quota-backup-20261120/live.json).
+
+
+### Human-confirmation evidence
+
+The shipped application-level example is workspace deletion. The trusted worker requires an owner-bound, one-use, expiring confirmation for the specific workspace. The disposable live drill confirmed that a wrong phrase preserves the workspace, the correct confirmation deletes the fixture, reuse is rejected, and success is audited. Unit coverage also verifies expiry, replacement, foreign owner and audit-write failure. The Codex CLI has its own on-request approval setting. Member workspace export adds a separate trusted-operator decision. The live fixture covered refusal before review, explicit denial, self-review rejection, requester binding, one successful download, single-use enforcement and audit. Approval for other privileged actions and real reviewer identity remain open. [Export review drill](../../results/workspace-export-review-20261120/live.json). [Live and regression checks](../../results/https-approval-20261120/live.json).

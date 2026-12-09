@@ -1,0 +1,372 @@
+{
+  "started_at_unix": 1794838893.9656677,
+  "completed_at_unix": 1794839839.0053346,
+  "scope": "10 sequential batches of 5 concurrent CLI creates, cached images and existing migrated quota volume; queue included; no browser/PTY/provider authentication/model readiness",
+  "observations": [
+    {
+      "batch": 1,
+      "id": "a0f93c705fc046a2ab2b34d4585c47d9",
+      "state": "ready",
+      "seconds": 1.2661
+    },
+    {
+      "batch": 1,
+      "id": "b9a6604789ad4c93873e19bea2eade5e",
+      "state": "ready",
+      "seconds": 4.1763
+    },
+    {
+      "batch": 1,
+      "id": "1f75b7be58ae434b9b31cd9f093581c2",
+      "state": "ready",
+      "seconds": 3.2865
+    },
+    {
+      "batch": 1,
+      "id": "36198e8c27f94432869245c91ba9be06",
+      "state": "ready",
+      "seconds": 2.3922
+    },
+    {
+      "batch": 1,
+      "id": "8f07477520014f7c8ba024004feced0d",
+      "state": "ready",
+      "seconds": 5.3426
+    },
+    {
+      "batch": 2,
+      "id": "ae893b1bd68048b8a375041d4332f704",
+      "state": "ready",
+      "seconds": 0.8456
+    },
+    {
+      "batch": 2,
+      "id": "42835b41507b4832a110f774ed115a6a",
+      "state": "ready",
+      "seconds": 4.53
+    },
+    {
+      "batch": 2,
+      "id": "610d97803c824bd89037e2ac4c91907d",
+      "state": "ready",
+      "seconds": 3.359
+    },
+    {
+      "batch": 2,
+      "id": "1ca251183f2749869d39483fa018829d",
+      "state": "ready",
+      "seconds": 1.6792
+    },
+    {
+      "batch": 2,
+      "id": "2dd9262e57f747a5a138d0b1d1ef5d97",
+      "state": "ready",
+      "seconds": 2.5173
+    },
+    {
+      "batch": 3,
+      "id": "b395a63c0e404fb497714c9dc9ceee86",
+      "state": "ready",
+      "seconds": 4.7942
+    },
+    {
+      "batch": 3,
+      "id": "6d8e8c0288cf4aeb9387690b1c85edcc",
+      "state": "ready",
+      "seconds": 3.9306
+    },
+    {
+      "batch": 3,
+      "id": "d4863ab046ee4dde9614e8fd51e7f929",
+      "state": "ready",
+      "seconds": 0.858
+    },
+    {
+      "batch": 3,
+      "id": "468ee4a2c6024812a1b83621244ac8a6",
+      "state": "ready",
+      "seconds": 1.9491
+    },
+    {
+      "batch": 3,
+      "id": "6ab2d251ff324287950d03c4e4d1a8a4",
+      "state": "ready",
+      "seconds": 2.7834
+    },
+    {
+      "batch": 4,
+      "id": "21378bef4d674e79acfc7f55382a05a4",
+      "state": "ready",
+      "seconds": 3.6675
+    },
+    {
+      "batch": 4,
+      "id": "5859e4a7ab304510af12bf1ac1adadf1",
+      "state": "ready",
+      "seconds": 4.8256
+    },
+    {
+      "batch": 4,
+      "id": "b118c4920e1040baaa98b2b86f2a6533",
+      "state": "ready",
+      "seconds": 2.5139
+    },
+    {
+      "batch": 4,
+      "id": "eb373c8a9d9f4f58913bc21677fdd174",
+      "state": "ready",
+      "seconds": 0.8365
+    },
+    {
+      "batch": 4,
+      "id": "e8cfa2a47f6947dbac19fd4cbaf4ed9a",
+      "state": "ready",
+      "seconds": 1.6711
+    },
+    {
+      "batch": 5,
+      "id": "220f3e27808d4666a85285bcba1c48e7",
+      "state": "ready",
+      "seconds": 3.7589
+    },
+    {
+      "batch": 5,
+      "id": "7339d641b19b4fedb83fe6891023b7a8",
+      "state": "ready",
+      "seconds": 0.8626
+    },
+    {
+      "batch": 5,
+      "id": "7793e3e62a724886a1c872690c7a22c6",
+      "state": "ready",
+      "seconds": 1.7095
+    },
+    {
+      "batch": 5,
+      "id": "b051081db70f4d629555fa7d7448f4c7",
+      "state": "ready",
+      "seconds": 2.8055
+    },
+    {
+      "batch": 5,
+      "id": "99d7fb32f252450594dc89ea2df37d78",
+      "state": "ready",
+      "seconds": 4.9178
+    },
+    {
+      "batch": 6,
+      "id": "bc906ef6d9a3425aa194b75f503903a1",
+      "state": "ready",
+      "seconds": 4.8993
+    },
+    {
+      "batch": 6,
+      "id": "b5164180eb2d4c76a7aafc7af4a0facc",
+      "state": "ready",
+      "seconds": 2.5276
+    },
+    {
+      "batch": 6,
+      "id": "1d68b8c7122a4e238782f8ed9fc595f6",
+      "state": "ready",
+      "seconds": 1.3191
+    },
+    {
+      "batch": 6,
+      "id": "4dc5da72292e46528fb3e80b02af7bcc",
+      "state": "ready",
+      "seconds": 6.0878
+    },
+    {
+      "batch": 6,
+      "id": "0e5030f3171c4c7db40a037a90e06e8f",
+      "state": "ready",
+      "seconds": 3.6973
+    },
+    {
+      "batch": 7,
+      "id": "651a5b3802ba49a8b4c5e9813ea1878f",
+      "state": "ready",
+      "seconds": 2.671
+    },
+    {
+      "batch": 7,
+      "id": "91fec4c646a24b138b85949046e0bbee",
+      "state": "ready",
+      "seconds": 1.341
+    },
+    {
+      "batch": 7,
+      "id": "dd627bc4d8ca400a850fe963848a4c76",
+      "state": "ready",
+      "seconds": 3.8284
+    },
+    {
+      "batch": 7,
+      "id": "cbda4f5ea69e40f892b451ef0234277b",
+      "state": "ready",
+      "seconds": 5.0133
+    },
+    {
+      "batch": 7,
+      "id": "518afcbfba484774942e3aa8ddd7314b",
+      "state": "ready",
+      "seconds": 6.2339
+    },
+    {
+      "batch": 8,
+      "id": "80e4fa4221ed4f2c8a7df466344a1c43",
+      "state": "ready",
+      "seconds": 5.1863
+    },
+    {
+      "batch": 8,
+      "id": "7fcc470794b541d7b12b6e76bd7a306c",
+      "state": "ready",
+      "seconds": 3.9947
+    },
+    {
+      "batch": 8,
+      "id": "9aa7a702fc924c2e9c9c97f7c7844b3b",
+      "state": "ready",
+      "seconds": 1.2717
+    },
+    {
+      "batch": 8,
+      "id": "ce13781fc46349698ecf6c0b936949a5",
+      "state": "ready",
+      "seconds": 2.7572
+    },
+    {
+      "batch": 8,
+      "id": "3be8d455f27641d798ca4a9852c4b86d",
+      "state": "ready",
+      "seconds": 6.4472
+    },
+    {
+      "batch": 9,
+      "id": "7d2b481a8f44401b8b44d6b3143e633e",
+      "state": "ready",
+      "seconds": 4.3827
+    },
+    {
+      "batch": 9,
+      "id": "6d2b7d6478e54daa93a5448cedf63189",
+      "state": "ready",
+      "seconds": 2.3474
+    },
+    {
+      "batch": 9,
+      "id": "a83a97ddc7c24fea8e0e670f94fcc077",
+      "state": "ready",
+      "seconds": 1.1955
+    },
+    {
+      "batch": 9,
+      "id": "25ddd7e21a24442b93d732a23708d3b9",
+      "state": "ready",
+      "seconds": 3.5043
+    },
+    {
+      "batch": 9,
+      "id": "81bd8208a89c42cabfb1d2685093d44d",
+      "state": "ready",
+      "seconds": 5.5634
+    },
+    {
+      "batch": 10,
+      "id": "68e19121e1c04a1dad6a6ae552f0b814",
+      "state": "ready",
+      "seconds": 1.706
+    },
+    {
+      "batch": 10,
+      "id": "538310f9b26648f192d053849b14aec6",
+      "state": "ready",
+      "seconds": 0.8329
+    },
+    {
+      "batch": 10,
+      "id": "b3bceabeb9d340fe9591ecfb58b2ce08",
+      "state": "ready",
+      "seconds": 3.4731
+    },
+    {
+      "batch": 10,
+      "id": "189c7784fca148ec8f90948c6745f7e8",
+      "state": "ready",
+      "seconds": 2.5826
+    },
+    {
+      "batch": 10,
+      "id": "1a89d942a0cd4a26bec92a3e4289e71a",
+      "state": "ready",
+      "seconds": 4.6465
+    }
+  ],
+  "ready_samples": 50,
+  "p50_seconds": 2.8055,
+  "p95_seconds": 6.0878,
+  "max_seconds": 6.4472,
+  "percentile_method": "nearest rank",
+  "soak_samples": [
+    {
+      "elapsed_seconds": 0.135,
+      "five_sessions_healthy": true,
+      "services_active": true
+    },
+    {
+      "elapsed_seconds": 15.3,
+      "five_sessions_healthy": true,
+      "services_active": true
+    },
+    {
+      "elapsed_seconds": 30.476,
+      "five_sessions_healthy": true,
+      "services_active": true
+    },
+    {
+      "elapsed_seconds": 45.643,
+      "five_sessions_healthy": true,
+      "services_active": true
+    },
+    {
+      "elapsed_seconds": 60.917,
+      "five_sessions_healthy": true,
+      "services_active": true
+    },
+    {
+      "elapsed_seconds": 76.059,
+      "five_sessions_healthy": true,
+      "services_active": true
+    },
+    {
+      "elapsed_seconds": 91.19,
+      "five_sessions_healthy": true,
+      "services_active": true
+    },
+    {
+      "elapsed_seconds": 106.338,
+      "five_sessions_healthy": true,
+      "services_active": true
+    },
+    {
+      "elapsed_seconds": 121.49,
+      "five_sessions_healthy": true,
+      "services_active": true
+    }
+  ],
+  "reconciler_restart_during_soak": true,
+  "postcheck": {
+    "active_sessions": 0,
+    "hard_quota_enforced": true,
+    "quota_bytes": 5368709120
+  },
+  "original_and_target_still_match": true,
+  "original_rollback_copy_retained": true,
+  "model_requests": 0,
+  "workspace_writes": 0,
+  "error": null,
+  "cleanup_errors": [],
+  "passed": true
+}

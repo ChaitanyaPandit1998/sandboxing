@@ -16,6 +16,8 @@ import time
 import uuid
 from pathlib import Path
 
+from terminal_programs import CODEX_ARGS
+
 
 class TerminalError(RuntimeError):
     pass
@@ -198,7 +200,7 @@ class TerminalRelay:
         return row
 
     def issue(self, adapter, browser, sid, mode):
-        if not re.fullmatch('[a-f0-9]{32}', sid) or mode not in ('login', 'attach'):
+        if not re.fullmatch('[a-f0-9]{32}', sid) or not isinstance(mode, str) or mode not in CODEX_ARGS:
             raise TerminalError('invalid_terminal_request')
         owner = self.owner(adapter, browser)
         self.authorize(adapter, sid)

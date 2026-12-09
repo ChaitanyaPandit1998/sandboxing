@@ -22,6 +22,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
 from console_auth import AuthConfigurationError, load_profile
 from console_oidc import BrowserAuth, LoginError
+from terminal_programs import CODEX_ARGS
 from terminal_relay import TerminalRelay, TerminalError
 
 POLICY = 'codex-tls-pilot-v1'
@@ -68,7 +69,7 @@ class Adapter:
         return bound
 
     def terminal_command(self, sid, mode, terminal_id):
-        if not re.fullmatch('[a-f0-9]{32}', sid) or not re.fullmatch('[a-f0-9]{32}', terminal_id) or mode not in ('login','attach'):
+        if not re.fullmatch('[a-f0-9]{32}', sid) or not re.fullmatch('[a-f0-9]{32}', terminal_id) or not isinstance(mode, str) or mode not in CODEX_ARGS:
             raise ValueError('invalid_terminal_request')
         return [self.command[0], '--tty=true', *self.command[1:], mode, sid, '--terminal-id', terminal_id]
 
@@ -286,6 +287,27 @@ class Handler(BaseHTTPRequestHandler):
                         or body['confirmation'] != 'DELETE WORKSPACE'):
                     return self.reply(400, {'error': 'invalid_workspace_deletion'})
                 return self.reply(200, self.adapter.run('delete-workspace', '--confirmation-token', body['token'], '--confirmation', body['confirmation']))
+            if path == '/api/workspace/export-reviews':
+                if body is not None:
+                    return self.reply(405, {'error': 'get_required'})
+                if urlsplit(self.path).query:
+                    return self.reply(400, {'error': 'invalid_workspace_export'})
+                return self.reply(200, self.adapter.run('workspace-export-reviews'))
+            review_path = re.fullmatch(r'/api/workspace/export-reviews/([a-f0-9]{32})', path)
+            if review_path:
+                if body is None:
+                    return self.reply(405, {'error': 'post_required'})
+                if (urlsplit(self.path).query or set(body) != {'decision'}
+                        or body['decision'] not in ('approve', 'deny')):
+                    return self.reply(400, {'error': 'invalid_workspace_export_review'})
+                action = 'approve-workspace-export' if body['decision'] == 'approve' else 'deny-workspace-export'
+                return self.reply(200, self.adapter.run(action, review_path[1]))
+            if path == '/api/workspace/export-request':
+                if body is None:
+                    return self.reply(405, {'error': 'post_required'})
+                if body or urlsplit(self.path).query:
+                    return self.reply(400, {'error': 'invalid_workspace_export'})
+                return self.reply(202, self.adapter.run('request-workspace-export'))
             if path == '/api/workspace/export':
                 if body is None:
                     return self.reply(405, {'error': 'post_required'})
@@ -427,7 +449,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(status, {'error': code})
         except (RuntimeError, subprocess.SubprocessError, OSError, ValueError) as exc:
             code = str(exc) if isinstance(exc, RuntimeError) else 'worker_unavailable'
-            status = 403 if code in ('attach_owner_required','operator_required') else 409 if code in ('quota_five_sessions', 'quota_member_sessions', 'alert_already_resolved', 'workspace_in_use', 'workspace_confirmation_invalid', 'workspace_changed') else 404 if code in ('session_not_found', 'alert_not_found', 'workspace_not_found') else 503
+            status = 403 if code in ('attach_owner_required','operator_required','workspace_export_review_member_only','workspace_export_approval_required','workspace_export_self_review') else 409 if code in ('quota_five_sessions', 'quota_member_sessions', 'alert_already_resolved', 'workspace_in_use', 'workspace_confirmation_invalid', 'workspace_changed', 'workspace_export_review_invalid') else 404 if code in ('session_not_found', 'alert_not_found', 'workspace_not_found') else 503
             return self.reply(status, {'error': code})
 
 

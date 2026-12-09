@@ -15,6 +15,8 @@ import sys
 import time
 import uuid
 
+from terminal_programs import CODEX_ARGS, START
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 AGENT = 'sha256:1c699e85c4765335983513403bc9edb812ffcc88dab0f9132274406079fdee5a'
 GATEWAY = 'mitmproxy/mitmproxy:12.3.1@sha256:2711066c855659b5af8b1dbb84494ed3eff69b42ece439c60b4fe09a2db829d4'
@@ -260,6 +262,11 @@ class Worker:
         return self.public(self.get(sid))
 
     def provision(self, sid):
+        from console_observability import (
+            AGENT_TMPFS, ALLOWED_HOSTS, GATEWAY_ARGS, GATEWAY_ENTRYPOINT,
+            gateway_policy_ok, workspace_mounts_ok,
+        )
+
         names = self.names(sid)
         material = self.root / sid
         material.mkdir(mode=0o700)
@@ -271,12 +278,15 @@ class Worker:
         self.docker('run', '-d', '--name', names['gateway'], *labels, '--network', names['egress'],
                     '--user', '10001:10001', '--read-only', '--tmpfs', '/tmp:size=64m,nosuid,nodev',
                     '--cpus=1', '--memory=512m', '--pids-limit=128', '--cap-drop=ALL', '--security-opt=no-new-privileges',
-                    '-e', 'POC_ALLOWED_HOSTS=auth.openai.com,chatgpt.com,api.openai.com',
-                    '-v', f'{material}/addon.py:/opt/addon.py:ro', '--entrypoint', 'mitmdump', GATEWAY,
-                    '-q', '--listen-port', '3128', '--set', 'confdir=/tmp/ca', '--set', 'connection_strategy=lazy',
-                    '--set', 'upstream_cert=false', '--set', 'rawtcp=false', '--set', 'http2=false',
-                    '--set', 'ssl_insecure=false', '--set', 'validate_inbound_headers=true', '-s', '/opt/addon.py')
+                    '-e', 'POC_ALLOWED_HOSTS=' + ','.join(ALLOWED_HOSTS),
+                    '-v', f'{material}/addon.py:/opt/addon.py:ro',
+                    '--entrypoint', GATEWAY_ENTRYPOINT, GATEWAY, *GATEWAY_ARGS)
         self.docker('network', 'connect', names['internal'], names['gateway'])
+        gateway = self.exists('container', names['gateway'])
+        self.ensure_owned(gateway, sid)
+        if not gateway_policy_ok(gateway):
+            self.event(sid, 'gateway_policy_rejected', 'provisioning')
+            raise WorkerError('gateway_policy_rejected')
         for _ in range(40):
             try:
                 cert = self.docker('exec', names['gateway'], 'cat', '/tmp/ca/mitmproxy-ca-cert.pem')
@@ -298,19 +308,24 @@ class Worker:
                       'NODE_EXTRA_CA_CERTS=/trust/ca.pem', 'NO_PROXY=localhost,127.0.0.1,::1',
                       'DISABLE_UPDATES=1', 'DISABLE_AUTOUPDATER=1'):
             env.extend(['-e', value])
+        tmpfs_args = [arg for path, options in AGENT_TMPFS.items() for arg in ('--tmpfs', f'{path}:{options}')]
         self.docker('run', '-d', '--name', names['agent'], *labels, '--log-driver=none',
                     '--runtime', RUNTIME, '--network', names['internal'], '--user', '10001:10001',
                     '--read-only', '--cpus=1', '--memory=1g', '--pids-limit=128',
                     '--cap-drop=ALL', '--security-opt=no-new-privileges',
-                    '--tmpfs', '/tmp:size=256m,uid=10001,gid=10001,nosuid,nodev',
-                    '--tmpfs', '/home/agent:size=512m,uid=10001,gid=10001,nosuid,nodev',
+                    *tmpfs_args,
                     '--mount', f'type=volume,source={self.session_volume(sid)},target=/workspace',
                     '-v', f'{material}/ca.pem:/trust/ca.pem:ro', *env, AGENT, 'sleep', 'infinity')
+        agent = self.exists('container', names['agent'])
+        self.ensure_owned(agent, sid)
+        if not workspace_mounts_ok(self, sid, agent):
+            self.event(sid, 'mount_policy_rejected', 'provisioning')
+            raise WorkerError('mount_policy_rejected')
         self.docker('exec', '-i', names['agent'], 'sh', '-c',
                     'umask 077; mkdir -p "$HOME/.codex"; cat > "$HOME/.codex/config.toml"', input=CONFIG)
         self.docker('exec', names['agent'], 'sh', '-c', 'test -w /workspace && codex --version')
 
-    def interactive(self, sid, login, terminal_id=None):
+    def interactive(self, sid, mode, terminal_id=None):
         if terminal_id is not None and not re.fullmatch('[a-f0-9]{32}', terminal_id):
             raise WorkerError('invalid_terminal_id')
         if not sys.stdin.isatty() or not sys.stdout.isatty():
@@ -322,13 +337,12 @@ class Worker:
                 raise WorkerError('session_not_ready')
             obj = self.exists('container', self.names(sid)['agent'])
             self.ensure_owned(obj, sid)
-            self.event(sid, 'login_requested' if login else 'attach_requested', 'ready')
-        cmd = ['docker', 'exec', '-it', self.names(sid)['agent'], 'codex', '--no-daemon']
-        cmd += ['login', '--device-auth'] if login else ['--sandbox', 'workspace-write', '--ask-for-approval', 'on-request']
-        if terminal_id is not None:
-            from terminal_programs import START
-            cmd = ['docker', 'exec', '-it', self.names(sid)['agent'], 'node', '-e', START,
-                   terminal_id, 'login' if login else 'attach']
+            self.event(sid, 'login_requested' if mode == 'login' else 'attach_requested', 'ready')
+        cmd = ['docker', 'exec', '-it', self.names(sid)['agent']]
+        if terminal_id is None:
+            cmd.extend(['codex', '--no-daemon', *CODEX_ARGS[mode]])
+        else:
+            cmd.extend(['node', '-e', START, terminal_id, mode])
         return subprocess.call(cmd)
 
     def close_terminal(self, sid, terminal_id):
@@ -369,7 +383,7 @@ class Worker:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--state-dir', default='~/.local/state/gvisor-poc-worker')
-    parser.add_argument('action', choices=['create', 'list', 'inspect', 'stop', 'reconcile', 'health', 'authorize-attach', 'monitor', 'collect-security', 'alert-rules', 'security-events', 'alerts', 'acknowledge-alert', 'resolve-alert', 'login', 'attach', 'close-terminal', 'events', 'workspace', 'export-workspace', 'prepare-workspace-deletion', 'delete-workspace'])
+    parser.add_argument('action', choices=['create', 'list', 'inspect', 'stop', 'reconcile', 'health', 'authorize-attach', 'monitor', 'collect-security', 'alert-rules', 'security-events', 'alerts', 'acknowledge-alert', 'resolve-alert', *CODEX_ARGS, 'close-terminal', 'events', 'workspace', 'export-workspace', 'request-workspace-export', 'workspace-export-reviews', 'inspect-workspace-export', 'approve-workspace-export', 'deny-workspace-export', 'prepare-workspace-deletion', 'delete-workspace'])
     parser.add_argument('id', nargs='?')
     parser.add_argument('--key', default=None)
     parser.add_argument('--terminal-id')
@@ -403,15 +417,30 @@ def main():
             from security_history import collect
             print(json.dumps(collect(worker)))
             return
-        if args.action in ('login', 'attach'):
-            raise SystemExit(worker.interactive(args.id or '', args.action == 'login', args.terminal_id))
+        if args.action in CODEX_ARGS:
+            raise SystemExit(worker.interactive(args.id or '', args.action, args.terminal_id))
         with worker.locked():
             if args.action in ('prepare-workspace-deletion', 'delete-workspace'):
                 from workspace_lifecycle import prepare_deletion, delete_workspace
                 result = prepare_deletion(worker) if args.action == 'prepare-workspace-deletion' else delete_workspace(worker, args.confirmation_token, args.confirmation)
             elif args.action == 'export-workspace':
                 from workspace_export import export_workspace
+                from workspace_export_approval import consume_export
+                consume_export(worker)
                 result = export_workspace(worker)
+            elif args.action == 'request-workspace-export':
+                from workspace_export_approval import request_export
+                result = request_export(worker)
+            elif args.action == 'workspace-export-reviews':
+                from workspace_export_approval import export_reviews
+                result = export_reviews(worker)
+            elif args.action == 'inspect-workspace-export':
+                from workspace_export_approval import inspect_export
+                result = inspect_export(worker, args.id or '')
+            elif args.action in ('approve-workspace-export', 'deny-workspace-export'):
+                from workspace_export_approval import review_export
+                decision = 'approved' if args.action == 'approve-workspace-export' else 'denied'
+                result = review_export(worker, args.id or '', decision)
             elif args.action == 'workspace':
                 from workspace_storage import describe
                 result = describe(worker)

@@ -1,0 +1,17 @@
+{
+  "recorded_at": "2026-11-20T00:49:10+05:30",
+  "desktop_navigation_and_active_location_verified": true,
+  "alerts_and_history_render_in_separate_views": true,
+  "live_quota_meter_verified": true,
+  "deletion_controls_collapsed_by_default": true,
+  "mobile_viewport_pixels": 390,
+  "mobile_document_width_pixels": 390,
+  "mobile_session_card_height_pixels": 175,
+  "disposable_session_create_open_codex_and_stop_verified": true,
+  "stop_dialog_cancel_and_confirm_verified": true,
+  "terminal_milestone": "pre-login Codex welcome screen",
+  "browser_console_errors": 0,
+  "active_sessions_after_cleanup": 0,
+  "console_tests_passed": 22,
+  "console_tests_skipped": 1
+}

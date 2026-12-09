@@ -1,0 +1,48 @@
+{
+  "recorded_at": "2026-11-16T23:19:05+05:30",
+  "scope": "actual personal-mode browser; five sequential cached-image create/Open Codex/close/stop trials; one separate warm-up excluded; no private login/model requests",
+  "trials": [
+    {
+      "trial": 1,
+      "create_to_ready_seconds": 1.632,
+      "ready_to_screen_seconds": 3.064,
+      "create_to_screen_seconds": 4.696
+    },
+    {
+      "trial": 2,
+      "create_to_ready_seconds": 1.505,
+      "ready_to_screen_seconds": 3.043,
+      "create_to_screen_seconds": 4.548
+    },
+    {
+      "trial": 3,
+      "create_to_ready_seconds": 1.615,
+      "ready_to_screen_seconds": 3.047,
+      "create_to_screen_seconds": 4.662
+    },
+    {
+      "trial": 4,
+      "create_to_ready_seconds": 1.304,
+      "ready_to_screen_seconds": 3.04,
+      "create_to_screen_seconds": 4.344
+    },
+    {
+      "trial": 5,
+      "create_to_ready_seconds": 1.507,
+      "ready_to_screen_seconds": 3.041,
+      "create_to_screen_seconds": 4.548
+    }
+  ],
+  "screen_milestone": "Welcome to Codex visible in terminal iframe",
+  "timing_clock": "host wall clock; browser action and locator observation overhead included",
+  "successful_trials": 5,
+  "failed_trials": 0,
+  "terminal_transcript_retained": false,
+  "device_login_initiated": false,
+  "model_requests": 0,
+  "all_test_sessions_stopped_via_ui": true,
+  "screenshot": "/private/tmp/sandbox-browser-readiness.png",
+  "median_create_to_screen_seconds": 4.548,
+  "maximum_create_to_screen_seconds": 4.696,
+  "reliable_p95_established": false
+}

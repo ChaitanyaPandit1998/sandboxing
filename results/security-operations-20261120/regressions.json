@@ -1,0 +1,9 @@
+{
+  "tests_run": 178,
+  "passed": 155,
+  "skipped": 23,
+  "failures": 0,
+  "errors": 0,
+  "mount_cases_initially_undetected": 8,
+  "live_checks_passed": 10
+}

@@ -27,7 +27,7 @@ A collector cannot record its own downtime while stopped. The UI's stale banner 
 3. Acknowledge to record that the local operator has seen the item. Investigate and use the existing Stop control if intervention is warranted; these rules never automatically stop sessions or change enforcement.
 4. Resolve after review. A distinct new evidence event reopens a resolved alert. A derived threshold episode recurs only after its recovery/reset conditions. The current audit records state actions, not a written incident investigation or SSO identity.
 
-The UI includes rule-specific review guidance: configuration drift calls for approved-policy comparison; lifecycle failures call for owned-resource cleanup review; repeated denials call for expected-destination/retry review; resource pressure calls for workload/capacity analysis; missing samples/gaps call for Docker, gateway, VM/Mac sleep and clock checks. None is proof of malicious behavior. No prompt-injection detector, malware scanner, external notification, auto-quarantine or new privilege is introduced.
+The UI includes rule-specific review guidance: configuration drift calls for approved-policy comparison; lifecycle failures call for owned-resource cleanup review; repeated denials call for expected-destination/retry review; resource pressure calls for workload/capacity analysis; missing samples/gaps call for Docker, gateway, VM/Mac sleep and clock checks. None is proof of malicious behavior. The rules record review signals. An opt-in worker mailer can forward new and reopened alerts to an approved inbox.
 
 ## Validation and remaining work
 

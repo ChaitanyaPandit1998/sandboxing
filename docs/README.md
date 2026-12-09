@@ -13,10 +13,14 @@ Start with the [POC overview](overview/POC_SUMMARY.md). For the current implemen
 | Create/manage a local pilot session | [Managed worker runbook](runbooks/MANAGED_WORKER.md) |
 | Personal mode and optional Okta SSO preparation | [Authentication modes](security/AUTHENTICATION.md) |
 | Manage real sessions from the local UI | [Local console runbook](runbooks/LOCAL_CONSOLE.md) |
+| Respond to alerts, recover a worker, and plan workspace backups | [Pilot operations](runbooks/PILOT_OPERATIONS.md) |
 | Private Codex login, CA trust, HTTPS transport, cleanup, and authentication results | [Codex TLS guide](runbooks/CODEX_TLS.md) |
 | Gateway implementation, tested policy cases, and remaining acceptance criteria | [TLS gateway](security/TLS_GATEWAY.md) |
 | Detailed runtime benchmarks and historical security probes | [Experiment report](reports/REPORT.md) |
 | Cached five-container startup measurements | [Sandbox readiness](reports/SESSION_READINESS_RESULTS.md) |
+| Current quota-backed worker readiness and short health smoke | [Managed readiness](reports/MANAGED_READINESS_RESULTS.md) |
+| Actual browser create-to-Codex-screen timing | [Browser readiness](reports/BROWSER_READINESS_RESULTS.md) |
+| Five concurrent authenticated coding tasks and 30-minute health check | [Authenticated workload](reports/AUTHENTICATED_WORKLOAD_RESULTS.md) |
 | Synthetic streaming/network-failure checks | [Stream failures](reports/STREAM_FAILURE_RESULTS.md) |
 | Broader security test plan | [Security validation](validation/SECURITY_VALIDATION_PLAN.md) |
 | Agent/runtime compatibility and validation evidence | [Agent validation](validation/AGENT_SESSION_VALIDATION_PLAN.md) |

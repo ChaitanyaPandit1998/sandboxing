@@ -1,0 +1,11 @@
+[Unit]
+Description=Deliver Sandbox Console alert emails (%i)
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/gvisor-poc/alert-email.env
+LoadCredential=smtp-password:%h/.config/gvisor-poc/smtp-password
+ExecStart=/usr/bin/python3 %h/gvisor-managed-pilot/scripts/send_alert_email.py %i
+NoNewPrivileges=true
+UMask=0077
+TimeoutStartSec=135

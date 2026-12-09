@@ -1,0 +1,11 @@
+{
+  "stopped_sessions": 5,
+  "active_sessions": 0,
+  "remaining_test_resources": 0,
+  "quota_enforced": true,
+  "expected_test_files_retained": true,
+  "rollback_copy_retained": true,
+  "rollback_copy_matches_active_workspace": false,
+  "collector_healthy": true,
+  "errors": []
+}

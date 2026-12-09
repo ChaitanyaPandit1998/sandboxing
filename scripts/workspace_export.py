@@ -67,7 +67,7 @@ def validate_archive(data):
         raise WorkerError('workspace_export_invalid') from None
 
 
-def export_workspace(worker):
+def archive_workspace(worker):
     if checked_volume(worker) is None:
         raise WorkerError('workspace_not_found')
     if worker.db.execute("SELECT 1 FROM sessions WHERE owner=? AND state IN ('ready','provisioning','stopping') LIMIT 1", (worker.principal,)).fetchone():
@@ -84,10 +84,14 @@ def export_workspace(worker):
             'type=volume,source='+worker.volume+',target=/workspace,readonly',
             '--entrypoint=tar', AGENT, '--format=ustar', '--one-file-system', '-cf', '-', '-C', '/workspace', '.'])
         validate_archive(data)
-        return {'archive_base64': base64.b64encode(data).decode('ascii')}
+        return data
     finally:
         try:
             worker.docker('rm', '-f', name)
         except WorkerError:
             if worker.exists('container', name) is not None:
                 raise WorkerError('workspace_probe_cleanup_failed') from None
+
+
+def export_workspace(worker):
+    return {'archive_base64': base64.b64encode(archive_workspace(worker)).decode('ascii')}
