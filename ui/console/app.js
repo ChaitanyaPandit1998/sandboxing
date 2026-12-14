@@ -56,6 +56,7 @@ const sessionActionIcons = {
 function sessionAction(icon, label, callback, disabled = false) {
   const control = button(label, callback, disabled);
   control.className = "session-icon-button";
+  control.dataset.sessionAction = icon;
   control.setAttribute("aria-label", label);
   const {description, path: drawing} = sessionActionIcons[icon];
   control.setAttribute("aria-description", description);
@@ -66,7 +67,7 @@ function sessionAction(icon, label, callback, disabled = false) {
   const path = document.createElementNS(svg.namespaceURI, "path");
   path.setAttribute("d", drawing);
   svg.append(path);
-  control.replaceChildren(svg);
+  control.replaceChildren(svg, textNode("span", label, "session-action-label"));
   return control;
 }
 
@@ -80,7 +81,10 @@ function render(sessions) {
   $("#session-count").textContent = String(active);
   if (signature === renderedSessions) return;
   renderedSessions = signature;
-  $("#session-rows").replaceChildren();
+  const rows = $("#session-rows");
+  const focusedAction = document.activeElement;
+  const focusedRow = rows.contains(focusedAction) ? focusedAction.closest("tr") : null;
+  const replacement = document.createDocumentFragment();
   $("#empty-state").hidden = visible.length !== 0;
   $("#empty-state strong").textContent = filter === "active" ? "No active sessions" : "No sessions match this view";
   $("#empty-state span").textContent = filter === "active"
@@ -88,6 +92,7 @@ function render(sessions) {
     : "Choose another state filter to see more sessions.";
   for (const session of [...visible].reverse()) {
     const row = document.createElement("tr");
+    row.dataset.sessionId = session.id;
     const state = session.stop_reason === "expired" ? "Expired" : session.state === "ready" ? "Login-ready" : session.state;
     const expiry = session.expires ? new Date(session.expires * 1000).toLocaleString() : "No expiry (legacy)";
     const owner = textNode("td", session.owner || "local-pilot", "session-owner");
@@ -129,7 +134,14 @@ function render(sessions) {
       stop.classList.add("session-stop");
       actions.append(stop);
     }
-    row.append(actions); $("#session-rows").append(row);
+    row.append(actions);
+    replacement.append(row);
+  }
+  rows.replaceChildren(replacement);
+  if (focusedRow) {
+    const row = Array.from(rows.rows).find(candidate => candidate.dataset.sessionId === focusedRow.dataset.sessionId);
+    const action = row?.querySelector(`[data-session-action="${focusedAction.dataset.sessionAction}"]:enabled`);
+    (action || row?.querySelector('[data-session-action="inspect"]') || $("#session-state-filter")).focus({preventScroll: true});
   }
 }
 let sessionRefresh = null, sessionPollingReady = false;
@@ -160,6 +172,7 @@ async function loadSessions() {
     renderedSessions = "";
     lastSessions = [];
     $("#session-refresh-status").textContent = "Session state unavailable. Retrying automatically.";
+    if ($("#session-rows").contains(document.activeElement)) $("#session-state-filter").focus({preventScroll: true});
     $("#session-rows").replaceChildren(); $("#active-total").textContent = "—"; $("#session-count").textContent = "—";
     $("#empty-state").hidden = true; notice(false, "Worker unavailable", `Actions are disabled until the connection returns (${error.message}).`);
   }

@@ -2,6 +2,17 @@
 
 Changes are recorded newest first. All timestamps use **Asia/Kolkata (IST, UTC+05:30)**.
 
+## 2026-12-14T22:52:21+05:30 — Improve keyboard and touch use in Sessions
+
+- Preserve keyboard focus by session and action when the table refreshes. If the action disappears, focus moves to Inspect or to the state filter. Show labels alongside icons on touch-first layouts and keep the worker badge inside the narrow header. [Console runbook](docs/runbooks/LOCAL_CONSOLE.md#console-layout-and-navigation).
+- Reproduced the focus loss in Chrome before the fix. Afterward, headless Chrome with synthetic console and terminal responses passed the automatic refresh and focus fallback checks, desktop tooltip check, touch label and header checks, and terminal enlarge, restore, and input checks at 320 CSS pixels. The Impeccable launcher lacked execute permission, so the review used the written guidance and Chrome directly.
+- Console and terminal relay regression suites passed with 42 tests passing and one opt-in live test skipped. JavaScript syntax and Git diff checks passed. Changes are local and uncommitted. A live-device check remains available for acceptance.
+
+## 2026-12-14T22:44:25+05:30 — Adopt frontend review skills
+
+- Installed user-level copies of [Vercel Web Design Guidelines 1.1.0](https://github.com/vercel-labs/agent-skills/tree/18e8440f8e9eebe072fe1617bf19af957e942a97/skills/web-design-guidelines) and [Impeccable 4.13.8](https://github.com/pbakaus/impeccable/tree/f62fb69834780a3794a15656a1121ed51e915c05/.agents/skills/impeccable) at pinned revisions. Verified both installed folders against their staged copies and verified the Vercel rules checksum. Checked the Impeccable launcher syntax. Its optional engine and browser tooling were not run.
+- Added a reusable browser acceptance checklist to [AGENTS.md](AGENTS.md#frontend-review). The first console source review found that state-changing refreshes replace focused session controls and that icon descriptions depend on hover or keyboard focus. Browser verification, including the terminal size toggle at narrow widths, is pending. The repository documentation updates are local and uncommitted.
+
 ## 2026-12-14T21:05:43+05:30 — Pass the five-minute reliability drill
 
 - Added a five- or ten-minute option to the reliability harness. It shortens only the disposable fixture deadlines after checking the original one-hour lifetime. Stopped the ongoing hour-long fixture cleanly and independently confirmed that its containers, networks and volumes were removed.

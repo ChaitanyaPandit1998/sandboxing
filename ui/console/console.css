@@ -194,7 +194,9 @@ html { scroll-behavior: smooth; scroll-padding-top: 24px; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.session-action-label { display: none; }
 .session-icon-button:hover { background: #eeebfc; }
+.session-icon-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .session-icon-button:disabled { opacity: .45; cursor: default; }
 .session-icon-button:hover::after,
 .session-icon-button:focus-visible::after {
@@ -218,6 +220,20 @@ html { scroll-behavior: smooth; scroll-padding-top: 24px; }
 .session-actions .session-primary:hover { background: var(--accent-hover); color: white; }
 .session-actions .session-stop { color: #922e3a; border-color: #eddce0; background: #fff8f9; }
 .session-actions .session-stop:hover:not(:disabled) { background: #fbe9ed; }
+@media (hover: none), (pointer: coarse) {
+  .session-icon-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    min-width: 44px;
+    padding-inline: 9px;
+  }
+  .session-icon-button svg { width: 16px; height: 16px; }
+  .session-action-label { display: inline; font-size: 12px; font-weight: 650; }
+  .session-icon-button:hover::after, .session-icon-button:focus-visible::after { content: none; }
+}
 .pilot-console .empty-state { padding: 38px 18px; }
 .pilot-console .empty-state strong { font-size: 16px; }
 .pilot-console .empty-state span { color: #59647b; font-size: 13px; }
@@ -253,6 +269,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 24px; }
 @media (max-width: 620px) {
   .pilot-console .topbar { padding-inline: 12px; }
   .pilot-console .top-actions { gap: 5px; }
+  .mobile-view { min-width: 0; }
   .pilot-console .intro { border-radius: 14px; }
   .pilot-console .metrics-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
   .pilot-console .metric-card { padding: 12px; min-height: 96px; }

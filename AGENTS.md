@@ -26,3 +26,15 @@ The user-provided coding skills are installed under `.agents/skills/` for this r
 | Review-only request | [code-review](.agents/skills/code-review/SKILL.md); report actionable findings without silently changing code |
 
 Use the repository's existing commands and conventions. Match verification to the change: documentation and instruction-only edits need link/content/diff checks, not new runtime tests. Preserve unrelated work, and commit or push only when requested. Report what succeeded, what failed or remains unverified, and the next step. Skill adoption is workflow guidance, not evidence that existing code has passed review or security validation.
+
+# Frontend review
+
+When available, use `web-design-guidelines` for UI accessibility and interaction reviews and `impeccable` for visual critique and refinement. Apply their guidance to the existing HTML, CSS, and JavaScript console.
+
+Use this browser checklist when frontend behavior or layout changes:
+
+- Check desktop and narrow layouts with realistic data, long labels, and browser zoom.
+- Check keyboard order, visible focus, dialog dismissal, and focus return. Include a state-changing refresh when the view updates automatically.
+- Verify that touch users can identify and use actions without hovering and that icon buttons have accessible names.
+- Exercise loading, empty, error, and success states. Check that destructive actions require confirmation.
+- For console terminal changes, verify that Enlarge and Restore size both work at a narrow width and leave terminal input usable.
