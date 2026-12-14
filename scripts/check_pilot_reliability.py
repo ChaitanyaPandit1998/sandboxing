@@ -75,7 +75,7 @@ def cleanup(state, worker):
             fixture.db.close()
 
 
-def run(state):
+def run(state, minutes):
     worker = Worker(state)
     if worker.docker('ps', '-q'):
         raise RuntimeError('idle_VM_required_for_five_session_drill')
@@ -83,7 +83,7 @@ def run(state):
         [sys.executable, str(RECONCILER), '--state-dir', str(state), '--interval', str(SAMPLE_SECONDS)],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     samples = []
-    result = {'samples': samples, 'passed': False}
+    result = {'samples': samples, 'passed': False, 'duration_minutes': minutes}
     try:
         with ThreadPoolExecutor(max_workers=5) as pool:
             sessions = list(pool.map(lambda owner: create(state, owner), OWNERS))
@@ -95,6 +95,13 @@ def run(state):
         alert_sid = sessions[0]['id']
         assert all(deny(worker, alert_sid) for _ in range(5)), 'expected_five_policy_denials'
         latest_expiry = max(row['expires'] for row in sessions)
+        if minutes < 60:
+            with worker.locked():
+                latest_expiry = time.time() + minutes * 60
+                with worker.db:
+                    worker.db.executemany('UPDATE sessions SET expires=? WHERE id=?',
+                                          [(latest_expiry, row['id']) for row in sessions])
+        record({'phase': 'observing', 'duration_minutes': minutes, 'latest_expiry': latest_expiry})
         start = time.monotonic()
         deadline = start + max(0, latest_expiry - time.time()) + EXPIRY_GRACE_SECONDS
         previous_wall = time.time()
@@ -144,7 +151,7 @@ def run(state):
         result['expiry_verified'] = True
         assert kinds.get('egress_denied') == 5 and kinds.get('egress_burst') == 1, 'expected_operator_alerts_missing'
         result['expiry_cleanup_seconds'] = [round(row['stopped'] - row['expires'], 3) for row in current]
-        assert not coverage_gaps, 'one_hour_coverage_interrupted'
+        assert not coverage_gaps, 'sample_coverage_interrupted'
         result['passed'] = True
     except (AssertionError, OSError, subprocess.SubprocessError, WorkerError) as exc:
         result['error'] = str(exc) if isinstance(exc, (AssertionError, WorkerError)) else type(exc).__name__
@@ -170,11 +177,13 @@ def run(state):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--fixture-dir', type=Path, required=True, help='New parent for the isolated worker state')
+    parser.add_argument('--minutes', type=int, choices=(5, 10, 60), default=60,
+                        help='Shorten expiry only for this disposable fixture')
     args = parser.parse_args()
     if sys.platform != 'linux':
         parser.error('run inside the local Linux pilot VM')
     args.fixture_dir.mkdir(mode=0o700)
-    return run(args.fixture_dir / 'worker')
+    return run(args.fixture_dir / 'worker', args.minutes)
 
 
 if __name__ == '__main__':

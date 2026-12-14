@@ -96,11 +96,15 @@ The 20 November isolated drill simulated loss of a disposable agent while a Node
 Run the [reliability check](../../scripts/check_pilot_reliability.py) on an idle pilot VM using a new fixture directory. Copy the script and `test_security_alerts_live.py` into the same guest directory. From there run:
 
 ```sh
-PYTHONPATH="$HOME/gvisor-managed-pilot/scripts" python3 check_pilot_reliability.py \
-  --fixture-dir "$HOME/.local/state/reliability-drill"
+drill_root=$(mktemp -d "$HOME/.local/state/reliability-drill.XXXXXXXX")
+drill_unit="poc-reliability-${drill_root##*.}"
+systemd-run --user --unit="$drill_unit" \
+  --setenv="PYTHONPATH=$HOME/gvisor-managed-pilot/scripts" \
+  /usr/bin/python3 "$PWD/check_pilot_reliability.py" --fixture-dir "$drill_root/run" --minutes 5
+journalctl --user -u "$drill_unit.service" -n 10 --no-pager
 ```
 
-The drill provisions five disposable sandboxes across three test principals. It samples local file writes and reads every 30 seconds, sends five policy-denied probes that never reach the external site, and observes natural expiry and resource removal. It uses no Codex sign-ins or model requests. Run a separate loopback console bound to the fixture's `worker` state directory to see and acknowledge the resulting alerts as a test operator. Keep the Mac and VM awake for the run. A sampling gap above 90 seconds fails the one-hour coverage check even if expiry and cleanup succeed. The drill records its results in `worker/reliability-result.json` and removes the disposable workspace volumes.
+The guest service writes progress to the journal and survives the launching terminal closing. The drill provisions five disposable sandboxes across three test principals. It samples local file writes and reads every 30 seconds, sends five policy-denied probes that never reach the external site, and observes the reconciler expire sessions and remove their resources. It uses no Codex sign-ins or model requests. A five- or ten-minute run shortens the fixture deadlines after provisioning and verifies the expiry and cleanup path over that interval. Use `--minutes 60` to leave the normal one-hour deadlines in effect and measure full-hour coverage. Run a separate loopback console bound to the fixture's `worker` state directory to see and acknowledge the resulting alerts as a test operator. Keep the Mac and VM awake for the run. A sampling gap above 90 seconds fails the coverage check even if expiry and cleanup succeed. The drill records its results in `$drill_root/run/worker/reliability-result.json` and removes the disposable workspace volumes.
 
 
 ### Quota-backed backup and agent recovery drill

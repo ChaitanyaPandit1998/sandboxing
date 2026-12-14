@@ -2,6 +2,17 @@
 
 Changes are recorded newest first. All timestamps use **Asia/Kolkata (IST, UTC+05:30)**.
 
+## 2026-12-14T21:05:43+05:30 — Pass the five-minute reliability drill
+
+- Added a five- or ten-minute option to the reliability harness. It shortens only the disposable fixture deadlines after checking the original one-hour lifetime. Stopped the ongoing hour-long fixture cleanly and independently confirmed that its containers, networks and volumes were removed.
+- All five replacement sandboxes reached Login-ready within 7.617 seconds. The short run recorded 12 observations with no sampling gaps. Five blocked requests produced an egress-denied alert and one repeated-denials alert. The resident reconciler expired all five sandboxes and completed cleanup 15.133–16.745 seconds after the shortened deadline. An independent Docker check found zero remaining fixture containers, networks or volumes.
+- Released the temporary Mac keep-awake assertion. The POC now has a passing five-minute lifecycle check. Full-hour coverage remains unverified. The harness and runbook updates are local and uncommitted. [Drill instructions](docs/runbooks/PILOT_OPERATIONS.md#five-session-lifecycle-drill).
+
+## 2026-12-14T20:52:22+05:30 — Detach the one-hour reliability drill
+
+- The December 9 rerun stopped with a broken output pipe after 20 healthy samples spanning 573.84 seconds. Both alert signals were recorded, and no fixture containers, networks or volumes remained. The interrupted run did not verify natural expiry.
+- Started a new run as a guest systemd service with journal output and a separate, time-limited Mac keep-awake assertion. Verified all five sandboxes reached Login-ready and the guest journal continued receiving samples after the launching terminal closed. The new run is in progress. The runbook update is uncommitted. [Drill instructions](docs/runbooks/PILOT_OPERATIONS.md#five-session-lifecycle-drill).
+
 ## 2026-12-09T14:35:52+05:30 — Verify the pilot changes for Git publication
 
 - Reviewed the pending console, workspace, alert, and reliability changes with their documentation and validation evidence. The full suite finished with 170 passed and 23 skipped. JavaScript and shell syntax checks and Git diff checks passed. The optional email and backup timers still require sender credentials or an approved backup destination, respectively. The uninterrupted one-hour reliability rerun is separate from this verification.
