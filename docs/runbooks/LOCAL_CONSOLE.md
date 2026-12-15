@@ -16,9 +16,9 @@ Open **http://127.0.0.1:4180/**. Use that exact address; Host checks intentional
 
 1. Create a session using the fixed approved pilot policy. The backend applies the worker's five-session quota and serialized provisioning.
 2. Inspect shows real lifecycle/policy metadata and loads recorded events. Ready means **login-ready**, not authenticated model readiness.
-3. Login shows a managed device-login command for Mac Terminal. Complete sign-in privately.
-4. Open Codex shows the managed attach command for that same session. Paste it into Mac Terminal; the browser never handles terminal contents, one-time codes, or provider credentials.
-5. Stop removes the session, gateway, temporary login home, and networks. The pilot's workspace volume is retained and shared across its sessions.
+3. Login opens the private device-sign-in terminal in the browser. Complete sign-in privately; the managed Mac Terminal handoff remains available as a fallback.
+4. Open Codex opens the embedded terminal for that same session. Terminal input and output pass through the bounded local relay. Keep device-login codes private and outside shared logs or screenshots.
+5. Stop removes the session, gateway, temporary login home, and networks. The owner's workspace files and saved chats are retained for replacement sessions.
 
 The console polls worker state and disables create when the worker is unavailable. Overview runtime/resource cards describe fixed policy. The Telemetry section samples current agent CPU, memory and PIDs, with timestamps; session-state filters show active or historical sessions. Review signals cover selected policy drift, sampled egress denials and operational failures. Automated attack detection, central alerts and historical utilization remain pending.
 
@@ -28,7 +28,7 @@ The server binds only to 127.0.0.1. API requests use a process-local HttpOnly/Sa
 
 Bootstrap is deliberately available to the local browser: this is not organization authentication. Other processes/users on the same Mac may reach the loopback API, so the machine must have a trusted operator environment. Add real identity/authorization and a reviewed transport before any remote or mutually untrusted multi-user deployment. There is no remote bind option.
 
-No request headers/cookies/bodies are logged. The API forwards only known worker operations to Lima, using argument arrays rather than client-controlled shell commands. It returns sanitized worker metadata/error codes. Browser terminal handoff is specific to this trusted local pilot; it does not implement the future attach-ticket/relay contract.
+No request headers/cookies/bodies are logged. The API forwards only known worker operations to Lima, using argument arrays rather than client-controlled shell commands. It returns sanitized worker metadata/error codes. The browser terminal uses the local one-use-ticket/PTY relay described below. Organization and remote terminal acceptance remain pending.
 
 ## Validation
 

@@ -6,6 +6,7 @@ Start with the [POC overview](overview/POC_SUMMARY.md). For the current implemen
 
 | Need | Canonical document |
 |---|---|
+| See the features and follow a screenshot walkthrough | [Sandbox Console feature guide](guides/SANDBOX_FEATURE_GUIDE.md) |
 | Coding workflow and task-specific skills | [Repository instructions](../AGENTS.md) |
 | Leadership update | [Executive summary](overview/EXECUTIVE_SUMMARY.md) |
 | Design, findings, and limits | [POC overview](overview/POC_SUMMARY.md) |
@@ -37,6 +38,8 @@ Start with the [POC overview](overview/POC_SUMMARY.md). For the current implemen
 docs/
   README.md                   reading guide
   REQUIREMENTS_STATUS.md      current coverage and acceptance gaps
+  guides/                     illustrated product and usage walkthroughs
+  images/                     screenshots used by the guides
   overview/                   technical and executive summaries
   runbooks/                   operator instructions and related validation
   security/                   gateway design, results, and acceptance gates

@@ -6,6 +6,12 @@ Start with the [documentation index](docs/README.md), [executive summary](docs/o
 
 To operate the single-user pilot, use the [local console](docs/runbooks/LOCAL_CONSOLE.md) or [managed worker CLI](docs/runbooks/MANAGED_WORKER.md). The live console manages real sessions through a loopback API; personal-mode login and Codex access use an embedded browser terminal, with Mac Terminal fallback. One authenticated browser coding/disconnect/reopen workflow passed. The pilot workspace now has an enforced 5 GiB quota, with its original copy retained for rollback; see [migration/recovery](docs/runbooks/WORKSPACE_MIGRATION.md). Organization identity and remote/multi-user acceptance remain pending. The earlier [static prototype](docs/platform/UI_PROTOTYPE.md) is retained as design history.
 
+## Explore the Sandbox Console
+
+The [illustrated feature guide](docs/guides/SANDBOX_FEATURE_GUIDE.md) walks through session creation, private Codex sign-in, persistent chats and files, workspace quotas, policy checks, telemetry, local alerts and managed MCP connectors. It includes eight screenshots from the live console, practical usage steps, implementation links and outstanding acceptance gates.
+
+![Sandbox Console showing a managed session and its actions](docs/images/feature-guide/sessions.jpg)
+
 ![Architecture diagram showing the Mac host, Lima Linux VM, paired Docker runtime paths, and saved experiment results](docs/diagrams/architecture.svg)
 
 ![Egress path showing proxy CONNECT validation and the observed encrypted TLS hostname policy gap](docs/diagrams/network-architecture.svg)
@@ -86,6 +92,8 @@ The authenticated Codex CLI `workspace-write` smoke then succeeded under `runsc-
 - `scripts/run_launch_policy_negative_controls.sh`: creates and inspects privileged, host-namespace, device, and writable-bind configurations without starting those containers.
 - `dns_rebind_server.py`, `scripts/run_dns_rebinding_smoke.sh`: use a synthetic DNS server to test proxy handling of an allowlisted hostname that changes from a public IP to loopback.
 - `scripts/run_syscall_compatibility_smoke.sh`: checks selected everyday file, memory, event, polling, socket, process, and thread APIs under both runtimes.
+
+## Prepare the local VM
 
 Create the VM with `limactl start --name=gvisor-poc --vm-type=vz --cpus=4 --memory=6 --disk=40 --mount-none template:docker-rootful`. From this repository's root, copy the project files into the guest:
 

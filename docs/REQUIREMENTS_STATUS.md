@@ -11,7 +11,7 @@
 | # | Milestone | Status | Evidence or remaining acceptance |
 |---:|---|---|---|
 | 1 | Local managed Codex lifecycle | Complete | Create, inspect, attach and stop through the [console](runbooks/LOCAL_CONSOLE.md). |
-| 2 | Session UI and terminal usability | Complete | Action icons and labels, automatic refresh, terminal enlargement, and authenticated chat resume within the same running sandbox. [Console history](../DEVLOG.md). |
+| 2 | Session UI and terminal usability | Complete | Action icons and labels, automatic refresh, terminal enlargement, and authenticated chat resume within the same running sandbox, and retained conversation discovery/readback in a same-owner replacement sandbox. [Console history](../DEVLOG.md). |
 | 3 | Workspace persistence and quota | Complete | Retained files, measured storage and an enforced 5 GiB quota for the migrated pilot. [Quota and validation](platform/WORKSPACE_QUOTAS.md). |
 | 4 | Local monitoring, alerts and export review | Complete | Policy checks, resource telemetry, allowed/blocked-site lookup, review signals, local alert history and approve/deny for member export. [Console runbook](runbooks/LOCAL_CONSOLE.md). |
 | 5 | Five concurrent authenticated coding sessions | Complete | Five real Codex tasks passed and all ten generated files persisted after cleanup. [Workload report](reports/AUTHENTICATED_WORKLOAD_RESULTS.md). |

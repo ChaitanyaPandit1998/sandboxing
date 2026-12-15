@@ -2,6 +2,13 @@
 
 Changes are recorded newest first. All timestamps use **Asia/Kolkata (IST, UTC+05:30)**.
 
+## 2026-12-15T20:56:44+05:30 — Add an illustrated Sandbox Console feature guide
+
+- Added a repository feature guide covering first-session setup, browser coding, saved chats, workspace quota/export/deletion, runtime and network controls, monitoring, local alerts, MCP grants, owner boundaries and backup operations. Included an implementation map, troubleshooting and explicit pending acceptance gates. Linked it from the root README and documentation index.
+- Captured eight unedited screenshots from the live console at its current narrow width. Documented their provenance and historical alert/timing context. The terminal image shows the pre-sign-in welcome screen. Stopped disposable screenshot sessions `421666c3` and `7abd1d5d` and retained the workspace.
+- Corrected the stop confirmation's stale chat-deletion text and verified the revised confirmation in the browser. Updated the console runbook's initial browser workflow and the feature checklist's replacement-chat coverage.
+- Verified 38 local guide links/image references, eight valid JPEGs, and Git diff whitespace checks. Source behavior is unchanged; this batch adds documentation and corrects UI copy. Changes remain uncommitted. [Feature guide](docs/guides/SANDBOX_FEATURE_GUIDE.md).
+
 ## 2026-12-15T19:35:36+05:30 — Deploy network checks, managed connector grants and durable chats
 
 - Deployed the shared network topology check and restarted the regular collector. The existing pilot and new standard-console sessions passed all nine selected policy checks.
