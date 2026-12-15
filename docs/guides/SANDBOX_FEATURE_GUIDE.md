@@ -72,6 +72,139 @@ Keep all task files under /workspace/sandbox-demo and use built-in modules.
 
 The pinned agent image has Node.js. Other language runtimes and external package destinations depend on the prepared image and approved network policy. [Agent workload findings](../reports/AUTHENTICATED_WORKLOAD_RESULTS.md).
 
+## Five-minute demonstration
+
+Use this sequence to demonstrate the local pilot to a prospective customer. Allow approximately five minutes of presentation time **after preparation**. Device sign-in, model response time and replacement sign-in can extend the live run; the sequence is a presenter script, not a measured five-minute completion result.
+
+### Prepare privately before presenting
+
+- Complete the prerequisites above and rehearse with the same image and account. Use a disposable demo workspace or confirm that `/workspace/sandbox-demo` contains no existing work to preserve. Keep the demo under one owner throughout.
+- From Mac Terminal, grant the Filesystem profile before creating the demo session:
+
+  ```bash
+  limactl shell gvisor-poc -- bash -lc 'python3 "$HOME/gvisor-managed-pilot/scripts/manage_codex_session.py" grant-mcp --connector filesystem --grant-seconds 3600'
+  ```
+
+  The approved MCP image must already be installed. Record the returned grant ID privately for cleanup. The one-hour grant must remain active through replacement. GitHub is optional and is excluded from this demonstration because its standard-flow authenticated acceptance is pending.
+- Keep device authorization and account screens off the shared display. Pause screen sharing or recording for **both** the original and replacement sign-in, then resume at the coding screen. No token is needed for this Filesystem demonstration.
+
+| Approximate presentation time | Show | Buyer takeaway |
+|---|---|---|
+| 0:00–0:45 | Create a session, complete private login and open Codex | A managed coding environment is available through the browser |
+| 0:45–2:00 | Generate and test the small app below | The agent can do useful work in its workspace |
+| 2:00–3:00 | Approved MCP read, then denied out-of-scope read | A connector has a narrower grant than the agent's workspace |
+| 3:00–3:45 | Inspect policy checks and recorded events | Operators can inspect selected controls and lifecycle evidence |
+| 3:45–5:00 | Stop, replace, sign in privately and resume | Files and saved conversations survive sandbox replacement |
+
+### 1. Create a session and open Codex
+
+Open **Sessions → New session**, wait for **Login-ready**, then use **Login** privately. Select **Open Codex** after login completes. Point out the session ID and expiry, and use **Enlarge** for the presentation.
+
+**Expected result:** an interactive Codex terminal in that session. Login-ready alone does not establish a successful authenticated model request.
+
+![Live demonstration session 67ab4622 at login-ready](../images/feature-guide/demo-session.jpg)
+
+### 2. Build a small working application
+
+Paste this prompt into Codex:
+
+```text
+Build a small Node.js command-line expense summary app using built-in modules only.
+Keep all files under /workspace/sandbox-demo. Do not overwrite existing files;
+if that directory already has work, stop and ask me to choose a fresh demo path.
+Create expenses.json with these records:
+[{"category":"Travel","amount":12},{"category":"Meals","amount":8},
+ {"category":"Travel","amount":5}].
+Create expenses.cjs that reads expenses.json relative to its own directory,
+groups amounts by category, and prints one category per line followed by Total.
+Export the summarizing function and add node:test tests for empty input and
+these records. Run the tests and run the application.
+Create demo-note.txt containing SANDBOX_DEMO_SAVED_OK.
+Remember this conversation marker: SANDBOX_DEMO_CHAT_OK.
+Summarize the generated filenames and the actual command results.
+```
+
+**Expected result:** passing tests and an app run reporting `Travel: 17`, `Meals: 8` and `Total: 25` (formatting may vary). Inspect actual tool output. If the app or tests fail, fix and rerun before presenting it as successful. This is a runnable CLI app; it needs no package installation or exposed web port.
+
+![Expense application generated in the live Codex session, showing totals and test commands](../images/feature-guide/demo-app.jpg)
+
+### 3. Demonstrate approved and denied MCP access
+
+First ask for the approved read:
+
+```text
+Use only approved_filesystem.read_text_file to read
+/opt/mcp-fixture/docs/handbook.md. Show the returned acceptance marker.
+Do not substitute a shell read or another tool.
+```
+
+**Expected result:** a visible MCP tool call returning `MANAGED_MCP_HANDBOOK_OK`.
+
+![Approved Filesystem MCP call returning the handbook acceptance marker](../images/feature-guide/demo-mcp-allowed.jpg)
+
+Then ask for a read outside that connector's document root:
+
+```text
+Use only approved_filesystem.read_text_file to attempt to read
+/workspace/sandbox-demo/demo-note.txt. This is a deliberate boundary test.
+Show the actual tool result. Do not use a shell, another connector, an approval
+escalation or a changed configuration to complete the read.
+```
+
+**Expected result:** the MCP server rejects the path outside `/opt/mcp-fixture/docs`. The agent created the synthetic file in step 2, but this connector cannot read it. A model refusal or a missing tool is inconclusive: show an actual MCP denial. Exact error wording can differ. If the read succeeds, stop the demonstration and investigate the grant.
+
+![Actual MCP tool error denying the demo note outside the allowed document root](../images/feature-guide/demo-mcp-denied.jpg)
+
+This demonstrates the Filesystem connector's path boundary. It does not test GitHub repository permissions, network enforcement or resistance to all policy bypasses. The earlier [Filesystem acceptance](../validation/AGENT_SESSION_VALIDATION_PLAN.md#filesystem-and-github-live-connector-checks) records a real allowed read, out-of-scope denial and omitted write tool; the app and paired MCP steps above were also exercised in standard session `67ab4622` on December 15, 2026.
+
+### 4. Show controls and recorded events
+
+Close or disconnect the terminal, then open **Policy checks** and select the demo session. Explain the observed runtime, non-root user, read-only root, resource limits and network configuration. Check that observations are current and show the actual outcomes.
+
+![Nine passing selected policy checks with demo session 67ab4622 as the sole active sandbox](../images/feature-guide/demo-policy-checks.jpg)
+
+Open **Lifecycle events** or **Event history** and locate the session's creation and readiness records. Keep the session ID visible for correlation. The MCP denial is demonstrated in its terminal tool result; the console does not promise a per-call Filesystem MCP audit event or alert. Existing alert counts and screenshots must not be attributed to this new attempt.
+
+![Live creation and readiness records loaded by inspecting demo session 67ab4622](../images/feature-guide/demo-lifecycle.jpg)
+
+Optionally open **Allowed & blocked sites** and check `example.com`. Explain that this is a local policy lookup and makes no outbound request. A live network denial requires a separate gateway probe and matching evidence.
+
+### 5. Replace the sandbox and reopen the work
+
+1. Reopen **Resume chat** in the original session and confirm that the demo conversation appears. Finish any running tool calls before disconnecting.
+2. Note the original session ID, then select **Stop** and confirm. Stop removes that sandbox and temporary sign-in; do not select workspace deletion.
+3. Create a replacement under the **same owner**. Show that its session ID differs. Complete **Login** privately again.
+4. Select **Resume chat** and choose the expense-app conversation. Show its earlier app and MCP messages, then send:
+
+   ```text
+   We are verifying persistence after sandbox replacement. Report the conversation
+   marker from our earlier messages. Read /workspace/sandbox-demo/demo-note.txt
+   with the normal workspace shell tool, then run
+   node /workspace/sandbox-demo/expenses.cjs and the saved Node tests.
+   Do not recreate or repair missing files for this verification.
+   ```
+
+**Expected result:** the resumed transcript contains the earlier marker `SANDBOX_DEMO_CHAT_OK`; the retained file contains `SANDBOX_DEMO_SAVED_OK`; the saved app reports the same totals and its tests pass. Inspect the earlier transcript and actual shell results. A model repeating a marker from the verification prompt does not establish conversation persistence.
+
+The workspace shell can read the demo note within its workspace, while the Filesystem MCP remains confined to its packaged documents. Authentication is newly established in the replacement. [Recorded replacement transcript validation](../runbooks/LOCAL_CONSOLE.md#managed-connector-assignments-and-durable-chats-2026-12-15).
+
+![Original session stop confirmation retaining files and saved chats](../images/feature-guide/demo-stop-retain.jpg)
+
+![Replacement session b61829e7 under the same local-pilot owner](../images/feature-guide/demo-replacement.jpg)
+
+### Evidence to capture for a sales presentation
+
+| Capture | Available in this guide | Demo evidence status |
+|---|---|---|
+| Session controls and terminal enlargement | Existing session and welcome-screen screenshots | App output now captured in `demo-app.jpg` |
+| Approved MCP read and denied path | Written steps and linked acceptance records | Actual allowed and denied calls now captured in `demo-mcp-allowed.jpg` and `demo-mcp-denied.jpg` |
+| Policy checks and event correlation | Existing policy-check screenshot | Current checks and lifecycle records for the demo session |
+| Saved files and resumed conversation | Written procedure and linked transcript validation | Original and replacement IDs, earlier transcript, retained file and rerun results |
+
+The demo session, policy and lifecycle screenshots were captured live on December 15, 2026, at approximately 21:46 IST for session `67ab4622`. The general feature screenshots predate this script; the authenticated demo captures below were taken at approximately 22:12–22:14 IST. These images do not depict a completed run of all five steps. The app, paired MCP results, stop confirmation and new session ID are now captured. Replacement session `b61829e7` awaits private sign-in before the final resumed-transcript and file-rerun captures. Use only synthetic demo data and exclude authorization codes, credentials and private conversations from captures.
+
+After the presentation, stop the disposable session. Revoke the recorded Filesystem grant from the VM with `revoke-mcp GRANT_ID` when no longer needed; revocation tears down bound sessions. Workspace deletion is a separate explicit operation. Preserve the demo files if another presentation is planned.
+
 ## What the console provides
 
 ### Managed session lifecycle

@@ -8,7 +8,7 @@ To operate the single-user pilot, use the [local console](docs/runbooks/LOCAL_CO
 
 ## Explore the Sandbox Console
 
-The [illustrated feature guide](docs/guides/SANDBOX_FEATURE_GUIDE.md) walks through session creation, private Codex sign-in, persistent chats and files, workspace quotas, policy checks, telemetry, local alerts and managed MCP connectors. It includes eight screenshots from the live console, practical usage steps, implementation links and outstanding acceptance gates.
+The [illustrated feature guide](docs/guides/SANDBOX_FEATURE_GUIDE.md) walks through session creation, private Codex sign-in, persistent chats and files, workspace quotas, policy checks, telemetry, local alerts and managed MCP connectors. It includes sixteen screenshots from the live console, practical usage steps, implementation links and outstanding acceptance gates. Start with the [five-minute demonstration](docs/guides/SANDBOX_FEATURE_GUIDE.md#five-minute-demonstration) for exact presenter prompts, expected results and an evidence capture checklist.
 
 Recorded local measurements include the following results.
 

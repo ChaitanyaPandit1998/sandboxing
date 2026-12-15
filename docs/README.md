@@ -7,6 +7,7 @@ Start with the [POC overview](overview/POC_SUMMARY.md). For the current implemen
 | Need | Canonical document |
 |---|---|
 | See the features and follow a screenshot walkthrough | [Sandbox Console feature guide](guides/SANDBOX_FEATURE_GUIDE.md) |
+| Present the five-step sales demo | [Five-minute demonstration](guides/SANDBOX_FEATURE_GUIDE.md#five-minute-demonstration) |
 | Coding workflow and task-specific skills | [Repository instructions](../AGENTS.md) |
 | Leadership update | [Executive summary](overview/EXECUTIVE_SUMMARY.md) |
 | Design, findings, and limits | [POC overview](overview/POC_SUMMARY.md) |

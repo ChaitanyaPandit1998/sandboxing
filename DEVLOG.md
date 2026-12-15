@@ -2,6 +2,29 @@
 
 Changes are recorded newest first. All timestamps use **Asia/Kolkata (IST, UTC+05:30)**.
 
+## 2026-12-15T22:17:16+05:30 — Prepare sales walkthrough and screenshots for publication
+
+- Reviewed the five-step presenter script and eight new live demo screenshots. Corrected the README screenshot count to sixteen and the initial screenshot provenance to describe its historical pre-login state. Final replacement sign-in/transcript/file-rerun captures remain explicitly pending.
+- Verified 111 local Markdown paths and all sixteen JPEG signatures; Git diff whitespace checks passed. Documentation-only batch; no runtime suite or additional live demonstration was run. Committing and pushing this batch at the user's request.
+
+## 2026-12-15T22:14:06+05:30 — Capture authenticated app and real MCP allow/deny results
+
+- After private login, GPT-6.2-Sol created the built-in Node expense CLI in `/workspace/sandbox-demo`, ran its tests and printed Travel 17, Meals 8 and Total 25. Captured the live app output and actual Filesystem MCP calls: handbook read succeeded with its acceptance marker; the existing workspace demo-note read was denied outside the connector root.
+- Confirmed the expense conversation appeared in Resume chat, stopped original session `67ab4622` through the console and verified no active sessions, then created same-owner replacement `b61829e7`. Captured stop retention copy and new identity. Replacement private sign-in and final resumed transcript/file rerun remain pending. No authentication was transferred between sandboxes.
+- Added five genuine screenshots to the guide and provenance. Verified local guide links, JPEG signatures and Git diff whitespace. No runtime changes or regression suite rerun; no five-minute timing claim. Changes remain uncommitted.
+
+## 2026-12-15T21:46:51+05:30 — Capture live sales-demo preparation screens
+
+- Prepared a one-hour read-only Filesystem assignment and created disposable session `67ab4622` through the regular console. Captured its live session row, nine passing policy checks and correlated creation/readiness events as three unedited JPEGs. Added them to the demo walkthrough and screenshot provenance.
+- Verified the assignment in session inspection and the visible policy/event outcomes. The session remains running for private sign-in; app generation, actual MCP allow/deny calls and replacement-history captures are pending. No credential or login-code capture was saved. Session/grant expiry is approximately 22:45 IST.
+- Documentation links and JPEG signatures checked; Git diff whitespace checks passed. No runtime code changed or regression suite rerun. Changes remain uncommitted.
+
+## 2026-12-15T21:43:41+05:30 — Add a five-step sales demonstration script
+
+- Added a presenter walkthrough to the feature guide with preparation, an approximate five-minute agenda, exact prompts for a small Node CLI app, an approved Filesystem MCP read, an out-of-scope denial, selected controls/events and same-owner replacement with saved files and conversation verification. Linked it from the README and docs index.
+- Kept the two private login steps outside screen sharing. Distinguished MCP tool denials from gateway events, policy lookups from live probes, and prior acceptance from the new unexecuted presenter sequence. Existing screenshots remain attributed to their original sessions; paired MCP and restored-history captures are explicitly pending rehearsal.
+- Verified all 104 local link/image paths across the three edited documents, the five step headings, the corrected acceptance section anchor and a persistence verification prompt that does not reveal the conversation marker. Git diff whitespace checks passed. No runtime code changed; no live demo, new screenshots or timing run was performed. Changes are uncommitted.
+
 ## 2026-12-15T21:17:48+05:30 — Add measured statistics to the feature guide and README
 
 - Added a concise README stats table and a detailed Measured results section covering worker and browser startup, concurrent terminal attachments, authenticated coding tasks, sampled health, reconnects, regression totals and selected live policy checks. Included dates, sample sizes, measurement boundaries, reproduction reports and raw evidence links.
