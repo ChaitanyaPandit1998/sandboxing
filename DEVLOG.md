@@ -2,6 +2,102 @@
 
 Changes are recorded newest first. All timestamps use **Asia/Kolkata (IST, UTC+05:30)**.
 
+## 2026-12-15T19:35:36+05:30 — Deploy network checks, managed connector grants and durable chats
+
+- Deployed the shared network topology check and restarted the regular collector. The existing pilot and new standard-console sessions passed all nine selected policy checks.
+- Added operator-issued, owner-scoped Filesystem/GitHub assignments with fixed connector configuration, per-session gateway host selection, revocation and expiry cleanup. Built a Filesystem image from pinned base images and locked official registry dependencies. A real MCP request read the approved handbook with write tools omitted. A normal console create applied the assignment, Codex parsed the generated configuration, and revocation removed the test sandbox. A synthetic GitHub grant verified configuration and expiry cleanup. Private token entry now occurs outside the worker lock, and reconciliation cleans interrupted credential writes.
+- Saved session records, archived records and the session index now live in the existing quota-backed owner workspace. Authentication and MCP configuration stay in the temporary home. Migrated the idle browser conversation from session `806a40b7`. A fresh regular-pilot sandbox discovered that conversation through Codex thread listing and read the original transcript with no authentication file present. Synthetic stop/replacement checks also passed. The original signed-in session remains running.
+- The full suite ran 205 tests with 182 passing and 23 skipped. The follow-up resource-warning fix reuses the test worker connection; all six MCP tests passed afterward. JavaScript and shell syntax checks and Git diff checks passed. Docker base-image naming, a missing client SDK assumption, a missing harness worker lock and buffered protocol reads caused intermediate acceptance failures and were corrected before the final live checks. [Acceptance checklist](docs/validation/AGENT_SESSION_VALIDATION_PLAN.md#standard-mcp-grants-and-replacement-chat-acceptance-2026-12-15).
+- Authenticated GitHub acceptance in the standard flow is waiting for a privately entered fine-grained token. No authenticated success is claimed for the synthetic token test. Source and documentation changes remain uncommitted. [Operating instructions](docs/runbooks/LOCAL_CONSOLE.md#managed-connector-assignments-and-durable-chats-2026-12-15).
+
+## 2026-12-15T19:14:03+05:30 — Verify saved browser chat after terminal close
+
+- Closed and reopened the Codex terminal in running session `806a40b7`. The Resume chat picker listed the test conversation. Selecting it restored the original prompt and reply and left the terminal ready for input. [Resume chat workflow](docs/runbooks/LOCAL_CONSOLE.md#enlarge-the-terminal-and-resume-a-chat).
+
+## 2026-12-15T19:12:04+05:30 — Verify a turn in the browser terminal
+
+- Opened Codex in session `806a40b7`. The interactive terminal displayed the GPT‑6.2‑Sol default and returned the expected reply to a synthetic prompt without any visible tool calls. Left the connected terminal open. [Browser terminal workflow](docs/runbooks/LOCAL_CONSOLE.md#browser-terminal-for-the-local-personal-pilot-2026-11-15).
+
+## 2026-12-15T19:09:32+05:30 — Verify an authenticated turn on the replacement sandbox
+
+- Verified device sign-in in session `806a40b7`. With the sandbox’s configured `gpt-6.2-sol` default and no model override, an ephemeral read-only Codex request returned the expected reply in 9.6 seconds and exited successfully with zero error events and zero tool events.
+- The session remains available for interactive testing until its scheduled expiry. [Local console workflow](docs/runbooks/LOCAL_CONSOLE.md#workflow).
+
+## 2026-12-15T19:07:06+05:30 — Create a fresh local test sandbox
+
+- The disposable MCP session `b425ef3f` and the previous regular pilot session `b7b0243e` had already expired. Started the regular loopback console and created session `806a40b7` through its managed API. The session reached login-ready with the existing persistent workspace, and its in-container configuration showed `model = "gpt-6.2-sol"`.
+- Private device sign-in and an authenticated model request remain pending. The session expires at 20:06 IST. [Local console workflow](docs/runbooks/LOCAL_CONSOLE.md#workflow).
+
+## 2026-12-15T19:02:19+05:30 — Verify managed network topology before readiness
+
+- Shared the console’s network check with the worker and expanded it to verify the exact internal network participants and the gateway’s internal and egress attachments. Six synthetic metadata changes initially passed the old check and failed the strengthened check as expected.
+- A staged Lima worker provisioned a disposable gVisor session with all nine console checks passing. An injected topology mismatch blocked readiness, recorded a rejection, and removed both sessions’ containers, networks and disposable workspace. The full local suite finished with 175 passed and 23 skipped. The deployed pilot has not received this change. [Topology validation](docs/security/TLS_GATEWAY.md#managed-network-topology-check).
+
+## 2026-12-15T15:55:13+05:30 — Validate HTTPS redirects and client tunnel reuse
+
+- Added six fixture checks per runtime. Same-host and approved cross-host redirects reached the synthetic target. The unapproved redirect returned HTTP 403 and generated a gateway denial. The original approved client tunnel remained usable afterward. The initial assertion required upstream socket reuse as well. Measurements showed that both runtimes reused the client tunnel while the fixture opened a fresh upstream socket, so the final run records upstream reuse separately. [Gateway validation](docs/security/TLS_GATEWAY.md#redirects-and-client-tunnel-reuse).
+- All six navigation, five DNS, six certificate, ten MCP and eleven streaming checks passed per runtime. Verified cleanup after all five final runs. Python compilation, four DNS unit tests and Git diff checks passed.
+
+## 2026-12-15T15:51:55+05:30 — Default new managed Codex sandboxes to GPT-6.2 Sol
+
+- Set `model = "gpt-6.2-sol"` in the managed Codex configuration and installed the one-line change on the idle local Lima worker. A disposable gVisor sandbox reached ready, received the expected model and HTTPS provider settings, and loaded its configuration in Codex. No authenticated model request was made. Verified the disposable containers, networks and workspace were removed. [Local console runbook](docs/runbooks/LOCAL_CONSOLE.md#enlarge-the-terminal-and-resume-a-chat).
+
+## 2026-12-15T15:49:02+05:30 — Pass controlled DNS acceptance
+
+- Ran five checks on each of `runc` and `runsc-stable-20261109` using actual queries to an isolated loopback DNS server and the standard gateway address policy. Public responses were selected and private, mixed and empty answers were blocked before any upstream HTTP request. Approved connections were routed to the synthetic loopback HTTPS handler. Production resolver behavior, public upstream dialing and reuse remain separate checks. [DNS acceptance](docs/security/TLS_GATEWAY.md#controlled-dns-acceptance).
+- Reran all six certificate, ten MCP and eleven streaming checks on each runtime. Verified resource cleanup for all four fixtures. The four DNS unit tests, Python compilation and Git diff checks passed.
+
+## 2026-12-15T14:52:57+05:30 — Verify upstream certificate enforcement
+
+- Added an upstream certificate mode to the disposable gateway fixture. All six checks passed under both `runc` and `runsc-stable-20261109`. A matching trusted certificate worked before and after the invalid cases. Wrong-hostname, untrusted and expired certificates returned HTTP 502. Upstream HTTP received only the two trusted requests per runtime. The fixture uses internal networking and test-only loopback routing. Live resolver and public-address acceptance remain open. [Gateway validation](docs/security/TLS_GATEWAY.md#upstream-certificate-acceptance).
+- Reran all ten MCP checks and all eleven streaming checks on each runtime. Verified cleanup of the containers and network for all three runs. Four DNS unit tests, Python compilation and Git diff checks passed.
+
+## 2026-12-15T14:45:29+05:30 — Start the four priority workstreams
+
+- Ordered the active work as policy validation, managed MCP provisioning, capacity and recovery, then email and backup rollout. Added four deterministic upstream DNS policy tests that use synthetic resolver responses. Live DNS and upstream certificate acceptance remain open. [Active delivery order](docs/REQUIREMENTS_STATUS.md#active-delivery-order) · [Gateway evidence](docs/security/TLS_GATEWAY.md#managed-worker-enforcement-follow-up).
+- The local unit and API suite completed with 174 passed and 23 skipped. A read-only VM check found zero active workloads, a running reconciler, inactive email and backup timers, incomplete SMTP configuration, and no configured pilot backup destination. No timers were enabled and no external delivery was attempted.
+
+## 2026-12-15T14:36:19+05:30 — Reconcile the pilot delivery checklist
+
+- Consolidated 16 delivery milestones in the existing requirements matrix. Eight are complete in their documented scope, six are partial, Okta is deferred, and the measured runtime overhead exceeded its target. Updated the whiteboard summary to match its three partially demonstrated non-functional rows. [Delivery checklist](docs/REQUIREMENTS_STATUS.md#delivery-checklist).
+
+## 2026-12-15T14:14:20+05:30 — Pass the managed console MCP acceptance
+
+- Opened Codex from the disposable gVisor session after the operator signed in and staged the scoped GitHub token. The browser showed one Filesystem tool call reading the synthetic handbook, one GitHub tool call returning the approved issue marker, and one GitHub tool call returning HTTP 404 for the private control issue.
+- The gateway logged both allow and deny decisions during the run. The control issue's HTTP 404 came from GitHub. The gateway records omit destinations and payloads, so the gateway denials cannot be attributed to individual MCP calls. [Live connector checks](docs/validation/AGENT_SESSION_VALIDATION_PLAN.md#filesystem-and-github-live-connector-checks).
+
+## 2026-12-15T13:43:38+05:30 — Prepare the Codex browser MCP acceptance session
+
+- Created one Login-ready gVisor session through a separate loopback console and isolated worker state. All nine console policy checks passed. The disposable gateway permits the three existing OpenAI hosts and the exact GitHub MCP hostname. The live pilot retained its existing policy.
+- Verified that the managed Codex CLI listed both MCP connectors and that the synthetic handbook was read-only in the image. Prepared a hidden Mac Terminal prompt for the scoped GitHub token. The disposable browser terminal loads the token for one Codex launch and removes the staged copy from tmpfs. Private Codex login and the model-driven tool call are pending.
+
+## 2026-12-15T13:39:20+05:30 — Record authenticated MCP policy acceptance
+
+- Recorded the successful Mac Terminal run reported by the operator. The disposable gVisor sandbox read the approved private GitHub issue, denied access to the private control issue, and exposed only read-only GitHub tools. The Filesystem MCP read succeeded within the granted folder. Out-of-scope reads and writes failed.
+- The TLS gateway denied the unapproved hostname, logged allow and deny decisions, and the harness verified fixture cleanup. The run used the MCP harness directly. A Codex-driven run through the managed console remains pending. [Live connector checks](docs/validation/AGENT_SESSION_VALIDATION_PLAN.md#filesystem-and-github-live-connector-checks).
+
+## 2026-12-15T12:46:15+05:30 — Prepare the GitHub repository scope check
+
+- Created a disposable private control repository and verified its synthetic issue via GitHub's authenticated API. It is the negative control for the repository-scoped credential. [Control issue](https://github.com/ChaitanyaPandit1998/sandbox-mcp-denied-control-20261215/issues/1).
+- Prepared a temporary Mac Terminal harness that reads the fine-grained token without echo and pipes it to the gVisor client for the duration of the test. The credential-free run passed Filesystem checks, the GitHub authentication challenge, the unapproved-host denial, and fixture cleanup. Authenticated repository isolation remains pending private token entry.
+
+## 2026-12-14T23:59:42+05:30 — Verify a private GitHub MCP test issue
+
+- Created and verified a disposable private repository under the existing project owner's account. Seeded issue 1 with synthetic text and confirmed the expected marker via GitHub's REST API.
+- From the Mac, initialized GitHub's official read-only Issues MCP endpoint, verified the tool inventory excluded issue-writing tools, and retrieved the private issue marker through `issue_read`. The setup credential stayed on the Mac. An authenticated gVisor run, with a separate repository-scoped credential and a denied control repository, remains pending. [Live connector checks](docs/validation/AGENT_SESSION_VALIDATION_PLAN.md#filesystem-and-github-live-connector-checks).
+
+## 2026-12-14T23:22:25+05:30 — Check Filesystem MCP and live GitHub reachability
+
+- Ran pinned Filesystem MCP 2.4.1 under gVisor with a read-only fixture mount. Confirmed the Markdown read, denial outside the approved directory, absence of write tools, denial of a write-tool call, and an OS-level write rejection.
+- Repeated the check in a disposable gVisor sandbox with the production TLS gateway code configured for the GitHub MCP hostname only. GitHub returned HTTP 401 to the credential-free handshake. The gateway denied the unapproved hostname with HTTP 403 and recorded both decisions. Verified cleanup of the fixture containers and networks.
+- Authenticated GitHub issue reads, private repository scope, and end-to-end Codex tool calls await a suitably scoped test credential. The test did not change the running pilot policy. The validation notes are local and uncommitted. [Live connector checks](docs/validation/AGENT_SESSION_VALIDATION_PLAN.md#filesystem-and-github-live-connector-checks).
+
+## 2026-12-14T23:04:58+05:30 — Verify two MCP fixtures under gateway policy
+
+- Added a synthetic MCP mode to the gateway smoke test. Two approved hostnames expose independent read-only tools and run concurrently in one sandbox. A third hostname is rejected with HTTP 403, and the gateway records the denial. Connector fixtures enforce their own tool lists. The managed pilot retains its existing hostname policy.
+- All ten MCP checks and all eleven existing streaming checks passed under each of `runc` and `runsc-stable-20261109` in Lima. Independently confirmed zero containers or networks remained for the MCP fixture. Python compilation and Git diff checks passed.
+- Used a test-only loopback upstream with synthetic data. Before enabling live connectors, verify Codex integration, production DNS and OAuth, and enforced per-connector tool and resource grants. The fixture and validation notes are local and uncommitted. [MCP fixture acceptance](docs/validation/AGENT_SESSION_VALIDATION_PLAN.md#mcp-fixture-acceptance).
+
 ## 2026-12-14T22:52:21+05:30 — Improve keyboard and touch use in Sessions
 
 - Preserve keyboard focus by session and action when the table refreshes. If the action disappears, focus moves to Inspect or to the state filter. Show labels alongside icons on touch-first layouts and keep the worker badge inside the narrow header. [Console runbook](docs/runbooks/LOCAL_CONSOLE.md#console-layout-and-navigation).

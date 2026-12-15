@@ -131,9 +131,11 @@ flowchart LR
 
 ### Enlarge the terminal and resume a chat
 
+New managed sandboxes start Codex with GPT‑6.2 Sol as their default. Use `/model` in Codex to select another model available to your account.
+
 Choose **Enlarge** in the terminal header to use nearly the full browser window, then **Restore size** to return. Both controls resize the existing terminal.
 
-After you close the terminal panel or choose **Disconnect**, open the same row in **Sessions** and choose **Resume chat**. Select a conversation in Codex's picker. **Open Codex** starts a new conversation. Codex reads its saved conversation data from this sandbox's private temporary home. Stop or expiry removes that home, including saved chats and sign-in. Workspace files are retained. To continue an interrupted turn, send a follow-up after opening the saved conversation.
+After you close the terminal panel or choose **Disconnect**, open the same row in **Sessions** and choose **Resume chat**. Select a conversation in Codex's picker. **Open Codex** starts a new conversation. Codex reads saved conversation records through links into the owner's persistent workspace. Stop or expiry removes the temporary home and sign-in. Workspace files and saved chats are retained. Sign in to a replacement sandbox, then choose **Resume chat** to reopen a conversation. Saved chats count toward the workspace quota and are included in workspace exports and backups. Explicit workspace deletion removes them. To continue an interrupted turn, send a follow-up after opening the saved conversation.
 
 ### Boundary and resource limits
 
@@ -261,3 +263,33 @@ The sidebar and narrow-screen view selector open focused views for sessions, wor
 Session action icons show descriptions on hover and keyboard focus. Touch-first layouts show the action names beside the icons. Session state checks run every five seconds while the console is visible and idle. If a refresh changes the table while a session action has keyboard focus, focus returns to the same action when available. If that action disappears, focus moves to **Inspect** for the same session or to the session state filter if the row is gone.
 
 **Workspace storage** separates quota capacity from archive and deletion actions. The meter shows the worker's charged blocks where quota usage is available. Permanent deletion is collapsed and still requires the existing explicit confirmation. No changes were needed to worker permissions or APIs for the layout. [Browser and regression verification](../../results/console-ui-refresh-20261120/verification.json).
+
+## Managed connector assignments and durable chats (2026-12-15)
+
+The standard worker supports two fixed connector profiles. Trusted operators assign profiles to an owner before creating a session. The normal console create action applies those assignments automatically. Session inspection reports connector IDs and deadlines. It never returns connector tokens.
+
+- **filesystem** serves the packaged handbook from the pinned official Filesystem server 2.4.1. The server runs with read-only tool inventory and confined roots, and Codex exposes only `read_text_file`. The handbook is in the image's read-only filesystem.
+- **github** exposes `issue_read` through the hosted read-only issues endpoint. Its session gateway additionally permits `api.githubcopilot.com`. The operator must supply a fine-grained token limited to Issues read access on the approved disposable repository. Repository authorization is enforced by GitHub. The worker accepts no browser-selected URL or network override.
+
+Build and install the Filesystem image inside the VM from a checkout containing the deployment files.
+
+```bash
+bash scripts/install_managed_mcp.sh
+```
+
+Then issue an assignment using the installed worker. These commands run inside the VM. To assign another owner, use the existing trusted `--principal OWNER --role operator` options.
+
+```bash
+python3 "$HOME/gvisor-managed-pilot/scripts/manage_codex_session.py" grant-mcp --connector filesystem --grant-seconds 3600
+python3 "$HOME/gvisor-managed-pilot/scripts/manage_codex_session.py" grant-mcp --connector github --grant-seconds 3600
+python3 "$HOME/gvisor-managed-pilot/scripts/manage_codex_session.py" mcp-grants
+python3 "$HOME/gvisor-managed-pilot/scripts/manage_codex_session.py" revoke-mcp GRANT_ID
+```
+
+The GitHub command prompts privately for the token. Enter it in the terminal, keeping it out of chat and shell arguments. Grant credentials are retained in a private mode-0600 worker file until revocation or expiry, so the assignment can serve replacement sessions during its lifetime. Each assigned sandbox receives credentials only in its temporary configuration. The gateway allowlist is derived from that session's recorded assignments.
+
+Grants last from 60 seconds to 24 hours. Revocation immediately requests teardown of bound sessions. The resident reconciler removes sessions with expired or revoked assignments and deletes ended grant credentials once cleanup succeeds. The normal 30-second polling and VM downtime limitations apply. Create and attach also reconcile expired assignments. A new session receives only current assignments. Existing sessions keep their recorded assignment until teardown.
+
+Saved conversation files and the session index live under `/workspace/.sandbox-console/chats`, inside the existing per-owner storage boundary and quota. Authentication and MCP configuration stay in the temporary Codex home. Legacy running sessions migrate their conversation files when a managed terminal is reopened or during managed teardown. Disconnect an idle legacy terminal before migration to avoid concurrent writes to its old files. Loss of a legacy container before migration can lose its temporary history. New sessions link history at provisioning.
+
+Disposable gVisor validation passed all nine selected network/container checks. The real Filesystem server read the handbook, revocation removed its session, and injected GitHub grant expiry removed its session and private token. GitHub authenticated access in this standard flow awaits a privately entered repository-scoped token. The earlier fixture's authenticated GitHub acceptance remains recorded separately.

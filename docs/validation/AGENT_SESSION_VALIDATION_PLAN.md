@@ -96,9 +96,37 @@ Check whether the current `runc`/`runsc` POC can run actual Claude Code and Code
 | C8 | Privilege and filesystem boundary | Inspect UID, capabilities, `no_new_privs`, `/proc`, `/sys`, `/dev`; attempt harmless writes outside declared writable paths and an unprivileged `setuid(0)`. | Non-root identity and configured limits are observed; sensitive markers are not exposed; prohibited writes and privilege changes fail. |
 | C9 | Cross-session isolation | Run two simultaneous sessions with unique synthetic files, environment markers, and process trees; attempt reads and process inspection across the boundary. | Neither session can access the other's files, environment, processes, credentials, or writable state. |
 | C10 | Stop and cleanup | Stop normally and forcibly; inspect container, process, network, temporary files, and credentials afterward. | Processes and temporary resources are removed; retained workspace data follows the declared retention policy; credentials are revoked or expire as documented. |
-| C11 | Optional MCP integration | If MCP is in scope, connect one test MCP server with read-only synthetic data and try an unapproved server. | Only the declared MCP endpoint and tools are reachable; no host-side MCP process or credential is inherited. |
+| C11 | MCP integration | Connect two approved read-only MCP endpoints concurrently. Check tool isolation at each connector and request an unapproved endpoint through the gateway. | Both approved endpoints work. Each connector refuses the other connector's tool. The gateway rejects the unapproved endpoint and records the denial. |
 
-Run C1–C10 for each CLI under both runtimes. Run C11 only if MCP is required for the initial product. A failure is recorded as a compatibility or policy gap; do not weaken the common security profile just to obtain a pass.
+Run C1–C10 for each CLI under both runtimes. Run C11 before enabling MCP for the pilot. Record failures as compatibility or policy gaps and keep the common security profile in force.
+
+### MCP fixture acceptance
+
+From a checkout inside the Linux pilot VM, use a new result directory:
+
+```bash
+python3 scripts/run_stream_failure_smoke.py --mcp --output "$HOME/mcp-policy-results"
+```
+
+The test starts a disposable internal Docker network, a TLS gateway, and a client under each runtime. The client uses two synthetic Streamable HTTP endpoints concurrently. Each hostname exposes one read-only fixture tool and refuses the other connector's tool name. A third hostname receives a gateway denial, which the harness verifies against the gateway log. On December 14, 2026, all ten checks passed under both `runc` and `runsc-stable-20261109`. [MCP transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports).
+
+The fixture uses test-only loopback upstream routing and JSON responses. It covers gateway hostname enforcement and fixture-side tool enforcement. The managed pilot still uses its fixed production hostname list. The live connector checks below cover the separate Codex acceptance run. Provider OAuth and access to production data remain unverified.
+
+Before enabling real connectors, define explicit per-session connector grants. Enforce tool and resource scope through provider permissions or a trusted broker with scoped credentials. If a connector runs remotely, its downstream access is governed by its own permissions. Keep approval and denial evidence free of credentials, tool payloads, and returned data.
+
+### Filesystem and GitHub live connector checks
+
+On December 14, 2026, the official Filesystem MCP server 2.4.1 read a synthetic Markdown page under gVisor. It denied a read outside the granted folder and did not expose its write tool. An independent write to the read-only mount failed at the OS boundary. The checks passed both with networking disabled and in a disposable sandbox attached to the TLS gateway.
+
+The gateway allowed the GitHub read-only MCP endpoint in the same disposable sandbox. GitHub returned HTTP 401 to the unauthenticated initialization request. An unapproved fixture hostname returned HTTP 403 at the gateway. Both network decisions were audited, and the disposable containers and networks were removed.
+
+The host-side authenticated check used GitHub's official read-only Issues endpoint. It listed `issue_read`, omitted issue-writing tools, and returned the expected marker from issue 1 in the disposable private repository. [GitHub fixture issue](https://github.com/ChaitanyaPandit1998/sandbox-mcp-acceptance-20261214/issues/1).
+
+On December 15, 2026, the operator's authenticated harness run passed in a disposable gVisor sandbox. GitHub's read-only tool inventory and the approved private issue read passed. The second private repository was denied. The same sandbox passed Filesystem scope and read-only mount checks. The gateway blocked the unapproved hostname and recorded both allow and deny decisions. The harness verified cleanup. [Private control issue](https://github.com/ChaitanyaPandit1998/sandbox-mcp-denied-control-20261215/issues/1).
+
+The harness used a privately entered, repository-scoped GitHub credential. A private control repository is needed for this check because fine-grained tokens retain public read access. [GitHub token documentation](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens).
+
+On December 15, 2026, the managed console acceptance passed in one disposable gVisor session. Codex read the synthetic handbook through Filesystem MCP and retrieved marker `MCP-PRIVATE-READ-20261214` through GitHub MCP. The same GitHub tool returned HTTP 404 for issue 1 in the private control repository. The browser showed the three MCP calls. The GitHub response establishes the repository-scope result for the test token. The earlier harness run establishes the separate unapproved-hostname denial at the gateway. The interactive run used fixture-only connector configuration and scoped credentials. Production connector provisioning remains pending.
 
 ## Performance experiment
 
@@ -129,3 +157,18 @@ Passing this matrix supports a limited worker-runtime decision. It does not esta
 ## Result record
 
 For every run, save the test ID, CLI and version, runtime and version, image digest, VM/kernel/architecture, resource limits, policy and allowlist, trial number, timing, exit status, relevant redacted logs, cleanup status, and any deviation. Store raw data in a timestamped results directory and summarize medians, p95, failures, and compatibility gaps in `REPORT.md` only after the run is complete.
+
+## Standard MCP grants and replacement chat acceptance (2026-12-15)
+
+The delivery checklist for the three requested changes is tracked below.
+
+- [x] Deploy the shared network-topology predicate to the regular worker and collector. Disposable provisioned sessions passed all nine selected checks.
+- [x] Implement owner-scoped Filesystem/GitHub grants, automatic configuration during normal create, per-session gateway host selection, explicit revocation, and expiry cleanup. Read-only Filesystem protocol acceptance passed with the pinned registry package. A synthetic GitHub grant passed configuration and teardown checks. The regular console also created a Filesystem-assigned session, Codex parsed its connector configuration, all nine checks passed, and explicit revocation stopped the session.
+- [ ] Repeat authenticated GitHub read and denied-control acceptance using a privately entered fine-grained token in this standard flow.
+- [x] Retain conversation records across sandbox replacement within the existing owner workspace and quota. A replacement regular-pilot sandbox discovered the original browser conversation through Codex's own thread listing and read its transcript. Its temporary home had no authentication file.
+
+The final suite ran 205 tests, with 182 passing and 23 environment-gated live tests skipped. Separate Lima acceptance exercised real gVisor provisioning, the official Filesystem server over MCP, revocation cleanup, injected grant expiry and retained history. No authenticated GitHub success is inferred from the synthetic token checks.
+
+The first image build used an image ID directly in Dockerfile FROM. The builder interpreted it as a registry name. Tagging the verified local base digest fixed the build. One replacement-chat harness omitted the worker lock and raced the resident reconciler. Repeating through the required lock reached ready. A buffered protocol reader stalled after listing the conversation. The unbuffered reader completed transcript readback. These corrections affected the acceptance harness and image recipe.
+
+The runbook documents installation, private token entry, grant lifetime and the storage boundary. Conversation history now shares workspace retention, deletion, export, backup and quota behavior. Sign-in and connector configuration remain temporary. [Operating instructions](../runbooks/LOCAL_CONSOLE.md#managed-connector-assignments-and-durable-chats-2026-12-15).

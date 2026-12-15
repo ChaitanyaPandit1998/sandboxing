@@ -88,18 +88,33 @@ def workspace_mounts_ok(worker, sid, agent):
     )
 
 
-def gateway_policy_ok(gateway):
+def gateway_policy_ok(gateway, allowed_hosts=None):
     config = gateway.get('Config') or {}
     env = config.get('Env') or []
     approved = [value.split('=', 1)[1] for value in env if value.startswith('POC_ALLOWED_HOSTS=')]
     return (
-        len(approved) == 1 and sorted(approved[0].split(',')) == sorted(ALLOWED_HOSTS)
+        len(approved) == 1 and sorted(approved[0].split(',')) == sorted(ALLOWED_HOSTS if allowed_hosts is None else allowed_hosts)
         and config.get('Entrypoint') == [GATEWAY_ENTRYPOINT]
         and config.get('Cmd') == list(GATEWAY_ARGS)
     )
 
 
+def session_network_ok(names, agent, gateway, network):
+    internal = names['internal']
+    agent_networks = (agent.get('NetworkSettings') or {}).get('Networks') or {}
+    gateway_networks = (gateway.get('NetworkSettings') or {}).get('Networks') or {}
+    peers = {agent.get('Id'), gateway.get('Id')}
+    return (
+        network.get('Name') == internal and network.get('Internal') is True
+        and len(peers) == 2 and all(peers)
+        and set(agent_networks) == {internal}
+        and set(gateway_networks) == {internal, names['egress']}
+        and set(network.get('Containers') or {}) == peers
+    )
+
+
 def policy_checks(worker, sid, agent, gateway, network):
+    hosts = worker.session_allowed_hosts(sid) if hasattr(worker, 'session_allowed_hosts') else ALLOWED_HOSTS
     host, config = agent.get('HostConfig', {}), agent.get('Config', {})
     options = host.get('SecurityOpt') or []
     values = [
@@ -109,9 +124,9 @@ def policy_checks(worker, sid, agent, gateway, network):
         ('No new privileges', any(v in ('no-new-privileges', 'no-new-privileges=true', 'no-new-privileges:true') for v in options)),
         ('Dropped capabilities', not host.get('Privileged') and 'ALL' in [v.upper() for v in host.get('CapDrop') or []] and not host.get('CapAdd')),
         ('Resource limits', host.get('NanoCpus') == 1000000000 and host.get('Memory') == 1073741824 and host.get('PidsLimit') == 128),
-        ('Internal agent network', network.get('Internal') is True and set(agent.get('NetworkSettings', {}).get('Networks', {})) == {worker.names(sid)['internal']}),
+        ('Internal agent network', session_network_ok(worker.names(sid), agent, gateway, network)),
         ('Workspace / CA mount boundary', workspace_mounts_ok(worker, sid, agent)),
-        ('Gateway domain configuration', gateway_policy_ok(gateway)),
+        ('Gateway domain configuration', gateway_policy_ok(gateway, hosts)),
     ]
     return [{'name': name, 'status': 'pass' if passed else 'fail'} for name, passed in values]
 
@@ -128,7 +143,8 @@ def snapshot(worker, include_telemetry=True, collect_decisions=False):
         if row['state'] not in ('ready', 'provisioning', 'stopping'):
             continue
         sid = row['id']; names = worker.names(sid)
-        item = {'id': sid, 'state': row['state'], 'checks': [], 'telemetry': None, 'egress': None, 'error': None}
+        item = {'id': sid, 'state': row['state'],
+                'allowed_hosts': worker.session_allowed_hosts(sid) if hasattr(worker, 'session_allowed_hosts') else ALLOWED_HOSTS, 'checks': [], 'telemetry': None, 'egress': None, 'error': None}
         try:
             agent = worker.exists('container', names['agent']); gateway = worker.exists('container', names['gateway']); network = worker.exists('network', names['internal'])
             worker.ensure_owned(agent, sid); worker.ensure_owned(gateway, sid); worker.ensure_owned(network, sid)

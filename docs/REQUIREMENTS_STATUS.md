@@ -1,15 +1,47 @@
 # POC Requirements and Evidence Status
 
-**Reviewed:** 2026-11-15
+**Delivery checklist reviewed:** 2026-12-15. The detailed whiteboard matrix below includes earlier evidence and dated follow-ups.
 **Source:** requirements captured on the project whiteboard and evidence in this repository.
 **Status key:** **Demonstrated** = evidence meets the stated requirement; **Partial** = some relevant cases were exercised, but the requirement is not fully met; **Not tested** = no direct evidence yet.
 
-## Summary
+## Delivery checklist
+
+**8 of 16 milestones complete within their listed scope.** Six are partial, one is deferred, and one missed its measured target. This delivery count includes the local pilot and its validation milestones. The broader whiteboard requirements are tracked separately below.
+
+| # | Milestone | Status | Evidence or remaining acceptance |
+|---:|---|---|---|
+| 1 | Local managed Codex lifecycle | Complete | Create, inspect, attach and stop through the [console](runbooks/LOCAL_CONSOLE.md). |
+| 2 | Session UI and terminal usability | Complete | Action icons and labels, automatic refresh, terminal enlargement, and authenticated chat resume within the same running sandbox. [Console history](../DEVLOG.md). |
+| 3 | Workspace persistence and quota | Complete | Retained files, measured storage and an enforced 5 GiB quota for the migrated pilot. [Quota and validation](platform/WORKSPACE_QUOTAS.md). |
+| 4 | Local monitoring, alerts and export review | Complete | Policy checks, resource telemetry, allowed/blocked-site lookup, review signals, local alert history and approve/deny for member export. [Console runbook](runbooks/LOCAL_CONSOLE.md). |
+| 5 | Five concurrent authenticated coding sessions | Complete | Five real Codex tasks passed and all ten generated files persisted after cleanup. [Workload report](reports/AUTHENTICATED_WORKLOAD_RESULTS.md). |
+| 6 | Five-minute lifecycle drill | Complete | Five sessions expired and cleaned up. Blocked traffic triggered both expected local alerts. [Operations runbook](runbooks/PILOT_OPERATIONS.md#five-session-lifecycle-drill). |
+| 7 | Backup and restore drill | Complete | A disposable timer produced an archive, restored files matched their checksums, and the restored data survived an idle VM reboot. [Development log](../DEVLOG.md). |
+| 8 | Read-only Filesystem and GitHub MCP acceptance | Complete | The managed console read the approved handbook and private issue. GitHub denied the private control. Separate harness tests verified filesystem scope, write denial and gateway hostname denial. [Connector checks](validation/AGENT_SESSION_VALIDATION_PLAN.md#filesystem-and-github-live-connector-checks). |
+| 9 | Managed MCP provisioning | Partial | Scoped files, token permissions and gateway rules were demonstrated in the fixture. The standard worker now assigns owner-scoped, expiring Filesystem/GitHub profiles at create and tears down sessions on revocation or expiry. Real Filesystem read and synthetic GitHub lifecycle checks passed. Authenticated GitHub acceptance in this standard flow awaits a private repository-scoped token. [Connector checks](validation/AGENT_SESSION_VALIDATION_PLAN.md#filesystem-and-github-live-connector-checks). |
+| 10 | Broader policy acceptance | Partial | Selected HTTPS, filesystem and workspace approval controls passed. The broader egress matrix, prompt-injection defense and approval for other high-risk actions remain open. [Security validation](validation/SECURITY_VALIDATION_PLAN.md). |
+| 11 | End-to-end startup and 20-session capacity | Partial | Warm provisioning passed 50/50 with p95 of 6.09 seconds. Cold/warm authenticated browser readiness and 20-session capacity still need measurement. Reconcile the pilot and whiteboard latency targets. [Managed readiness](reports/MANAGED_READINESS_RESULTS.md). |
+| 12 | Sustained availability and recovery | Partial | The five-session run passed 61 sampled checks over 30 minutes. Full-hour expiry and whole-VM recovery during active work still need verification. [Workload report](reports/AUTHENTICATED_WORKLOAD_RESULTS.md). |
+| 13 | External email alerts | Partial | SMTP delivery is implemented and tested with fixtures. Sender configuration and real inbox delivery remain pending. [Email setup](runbooks/PILOT_OPERATIONS.md#email-alerts). |
+| 14 | Scheduled backup rollout | Partial | The timer and restore path passed a drill. An approved encrypted destination and operational retention remain open. [Backup runbook](runbooks/PILOT_OPERATIONS.md#scheduled-backups-and-restore). |
+| 15 | Okta and remote organization access | Deferred | The OIDC candidate exists. Real sign-in, distinct-user acceptance, provider revocation and remote HTTPS remain pending. [Authentication](security/AUTHENTICATION.md). |
+| 16 | Runtime overhead below 15% | Target missed | Fresh-connection HTTP and end-to-end container wall time exceeded the threshold. Confirm which workloads govern acceptance. [Benchmark report](reports/REPORT.md). |
+
+### Active delivery order
+
+| Priority | Workstream | Next acceptance gate |
+|---:|---|---|
+| 1 | Policy validation | The pinned gateway passed controlled DNS, upstream certificate, redirect and client tunnel reuse checks on both runtimes. Actual upstream reuse was not observed in the fixture. The broader transport matrix and approval for privileged actions beyond the workspace workflows remain open. [Redirect validation](security/TLS_GATEWAY.md#redirects-and-client-tunnel-reuse) · [Security validation](validation/SECURITY_VALIDATION_PLAN.md). |
+| 2 | Managed MCP provisioning | Complete authenticated GitHub read and denied-control acceptance with a privately entered token. Standard connector assignment, Filesystem reads, revocation and synthetic GitHub expiry are validated. [Connector acceptance](validation/AGENT_SESSION_VALIDATION_PLAN.md#filesystem-and-github-live-connector-checks). |
+| 3 | Capacity and reliability | Capture authenticated browser readiness under a defined cold/warm mix, then verify 20-session capacity and recovery during active work. Keep the measured short drill and full-hour coverage as separate evidence. [Managed readiness](reports/MANAGED_READINESS_RESULTS.md) · [Recovery runbook](runbooks/PILOT_OPERATIONS.md#recovery-acceptance). |
+| 4 | Email and backup rollout | Verify a real delivery with an approved SMTP sender, then configure the backup timer with an approved encrypted destination and retention policy. On December 15, both timers were inactive, SMTP configuration was incomplete, and the backup destination configuration was absent. [Operations runbook](runbooks/PILOT_OPERATIONS.md). |
+
+## Whiteboard requirements summary
 
 | Group | Total | Demonstrated | Partial | Not tested |
 |---|---:|---:|---:|---:|
 | Functional requirements | 4 | 0 | 4 | 0 |
-| Non-functional requirements | 3 | 0 | 2 | 1 |
+| Non-functional requirements | 3 | 0 | 3 | 0 |
 
 These are status counts for the four functional and three non-functional top-level items. The policy requirement contains five separate controls, detailed below. **No top-level requirement is fully demonstrated yet.**
 

@@ -51,7 +51,7 @@ const sessionActionIcons = {
   resume: {description: "Reopen a saved Codex chat", path: "M3 4v5h5 M3 9a9 9 0 1 1 0 6 M12 7v5l3 2"},
   login: {description: "Sign in to Codex", path: "M13 4h6v16h-6 M3 12h11m-4-4 4 4-4 4"},
   inspect: {description: "View session details and events", path: "M15.5 10a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zm-1.6 3.9L20 20"},
-  stop: {description: "Stop this sandbox and clear its saved chats", path: "M7 7h10v10H7z"},
+  stop: {description: "Stop this sandbox and clear its sign-in; retain files and saved chats", path: "M7 7h10v10H7z"},
 };
 function sessionAction(icon, label, callback, disabled = false) {
   const control = button(label, callback, disabled);

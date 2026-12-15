@@ -53,8 +53,9 @@ class MonitoringTests(unittest.TestCase):
         self.assertEqual(monitor.decision_records('a'*32,line.replace('connect_authority','SECRET')),[])
 
     def fixtures(self):
-        worker = SimpleNamespace(root=pathlib.Path('/private-state'), volume='owned-volume', names=lambda sid: {'internal': 'isolated-network'})
-        agent = {'Config': {'User': '10001:10001'}, 'HostConfig': {'Runtime': 'runsc-stable-20261109', 'ReadonlyRootfs': True,
+        worker = SimpleNamespace(root=pathlib.Path('/private-state'), volume='owned-volume',
+                                 names=lambda sid: {'internal': 'isolated-network', 'egress': 'session-egress'})
+        agent = {'Id': 'agent-id', 'Config': {'User': '10001:10001'}, 'HostConfig': {'Runtime': 'runsc-stable-20261109', 'ReadonlyRootfs': True,
                   'SecurityOpt': ['no-new-privileges=true'], 'CapDrop': ['ALL'], 'CapAdd': [], 'Privileged': False,
                   'NanoCpus': 1000000000, 'Memory': 1073741824, 'PidsLimit': 128,
                   'Tmpfs': {'/tmp': 'size=256m,uid=10001,gid=10001,nosuid,nodev',
@@ -62,14 +63,18 @@ class MonitoringTests(unittest.TestCase):
                  'NetworkSettings': {'Networks': {'isolated-network': {}}},
                  'Mounts': [{'Type': 'volume', 'Name': 'owned-volume', 'Destination': '/workspace', 'RW': True},
                             {'Type': 'bind', 'Source': '/private-state/session/ca.pem', 'Destination': '/trust/ca.pem', 'RW': False}]}
-        gateway = {'Config': {'Env': ['POC_ALLOWED_HOSTS=auth.openai.com,chatgpt.com,api.openai.com'],
+        gateway = {'Id': 'gateway-id',
+                   'NetworkSettings': {'Networks': {'isolated-network': {}, 'session-egress': {}}},
+                   'Config': {'Env': ['POC_ALLOWED_HOSTS=auth.openai.com,chatgpt.com,api.openai.com'],
                               'Entrypoint': ['mitmdump'],
                               'Cmd': ['-q', '--listen-port', '3128', '--set', 'confdir=/tmp/ca',
                                       '--set', 'connection_strategy=lazy', '--set', 'upstream_cert=false',
                                       '--set', 'rawtcp=false', '--set', 'http2=false',
                                       '--set', 'ssl_insecure=false', '--set', 'validate_inbound_headers=true',
                                       '-s', '/opt/addon.py']}}
-        return worker, agent, gateway, {'Internal': True}
+        network = {'Name': 'isolated-network', 'Internal': True,
+                   'Containers': {'agent-id': {}, 'gateway-id': {}}}
+        return worker, agent, gateway, network
 
     def test_mount_boundary_requires_private_tmpfs_and_exact_mounts(self):
         worker, agent, gateway, network = self.fixtures()
@@ -123,6 +128,24 @@ class MonitoringTests(unittest.TestCase):
         for mutate in mutations:
             a,g,n = copy.deepcopy((agent,gateway,network)); mutate(a,g,n)
             self.assertTrue(any(c['status'] == 'fail' for c in monitor.policy_checks(w,'session',a,g,n)))
+
+    def test_internal_network_requires_only_the_session_agent_and_gateway(self):
+        worker, agent, gateway, network = self.fixtures()
+        mutations = {
+            'missing agent peer': lambda g, n: n['Containers'].pop('agent-id'),
+            'unexpected internal peer': lambda g, n: n['Containers'].update({'unexpected-id': {}}),
+            'wrong network inspected': lambda g, n: n.update(Name='other-network'),
+            'missing gateway private attachment': lambda g, n: g['NetworkSettings']['Networks'].pop('isolated-network'),
+            'missing gateway egress attachment': lambda g, n: g['NetworkSettings']['Networks'].pop('session-egress'),
+            'unexpected gateway attachment': lambda g, n: g['NetworkSettings']['Networks'].update({'other': {}}),
+        }
+        for name, mutate in mutations.items():
+            with self.subTest(name=name):
+                candidate, peers = copy.deepcopy((gateway, network))
+                mutate(candidate, peers)
+                checks = monitor.policy_checks(worker, 'session', agent, candidate, peers)
+                statuses = {check['name']: check['status'] for check in checks}
+                self.assertEqual(statuses['Internal agent network'], 'fail')
 
 
 if __name__ == '__main__':

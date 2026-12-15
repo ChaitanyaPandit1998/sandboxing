@@ -1,6 +1,6 @@
 # TLS gateway candidate validation
 
-**Date:** 2026-11-12. **Status:** experimental candidate, not promoted to the agent session runner.
+**Initial candidate run:** 2026-11-12. The local managed worker now uses this gateway and validates its configuration before session readiness. Full acceptance remains open.
 
 The new [`tls_gateway.py`](../../tls_gateway.py) addon uses mitmproxy 12.3.1, pinned by image digest in [`run_tls_gateway_smoke.sh`](../../scripts/run_tls_gateway_smoke.sh). The proxy terminates TLS with a CA generated in its memory-backed filesystem. Only the public CA certificate is provided to test clients; the private key and test networks/containers are removed on exit. The Mac trust store is untouched. Requests contain no user credentials or prompts.
 
@@ -72,3 +72,29 @@ Until these cases pass, [FR-2 remains partial](../REQUIREMENTS_STATUS.md) and st
 The worker checks Docker's actual gateway entrypoint, exact allowlist and approved TLS startup arguments before marking a session ready. Startup arguments require lazy upstream connections, verified TLS, inbound header validation, and disabled raw TCP and HTTP/2. The local policy monitor uses the same check. A mismatch records a gateway-policy rejection and goes through normal failed-create cleanup.
 
 In an isolated run, a simulated configuration rejection blocked readiness and removed the disposable gateway. A valid gateway denied an unapproved hostname with HTTP 403. It carried one verified HTTPS request to the approved provider hostname and returned the upstream HTTP 401 for a request without credentials. No model calls were made. This exercises the standard request path and startup enforcement. The broader HTTPS acceptance matrix remains open. [Live checks](../../results/https-approval-20261120/live.json).
+
+On December 15, 2026, [four DNS unit tests](../../tests/test_tls_gateway_dns.py) verified that the upstream hook pins one approved public address while retaining the TLS hostname, rejects mixed public and non-public answers, rejects empty and failed lookups, and rejects an unauthorized TLS hostname before resolving it. These checks use synthetic resolver responses. The controlled DNS acceptance below exercises the same hook through the container resolver.
+
+### Upstream certificate acceptance
+
+The pinned gateway passed six checks each under `runc` and `runsc-stable-20261109` on December 15, 2026. A trusted, matching certificate worked before and after the denials. Wrong-hostname, untrusted-issuer and expired certificates each yielded HTTP 502 with no upstream response events. The HTTP handler recorded exactly two requests per runtime, both from trusted controls.
+
+Run `python3 scripts/run_stream_failure_smoke.py --certificates --output <new-directory>` in the Linux VM. The disposable fixture uses internal Docker networking and synthetic loopback routing, with upstream TLS certificate verification enabled. It exercises the pinned gateway’s certificate handling. Production DNS and public-address validation remain separate acceptance items.
+
+### Controlled DNS acceptance
+
+On December 15, 2026, the pinned gateway passed five checks each under `runc` and `runsc-stable-20261109`. A disposable loopback DNS server returned an initial public answer, a private answer, mixed public and private answers, an empty answer, and a different public answer. Each fresh connection generated a DNS query and went through the production resolver and address-policy hook. Both public answers were selected. All three denied cases returned HTTP 502 and produced no upstream HTTP request.
+
+Run `python3 scripts/run_stream_failure_smoke.py --resolution --output <new-directory>` in the Linux VM. After checking the selected address, the fixture routes only the two approved synthetic addresses to its own loopback HTTPS server. The test covers changed answers across fresh connections. Production resolver behavior and public upstream dialing remain separate acceptance cases.
+
+### Redirects and client tunnel reuse
+
+On December 15, 2026, six checks passed under each runtime. Same-host and approved cross-host redirects reached the synthetic HTTPS target. The unapproved redirect returned HTTP 403 at CONNECT, recorded a gateway denial, and produced no target request. A previously established approved client tunnel completed a second request after the denied redirect. The fixture opened a fresh upstream socket for that request, so this confirms client tunnel reuse only.
+
+Run `python3 scripts/run_stream_failure_smoke.py --navigation --output <new-directory>` in the Linux VM. It uses standard HTTPS clients and synthetic origins on an internal network. Cases that depend on upstream connection reuse remain unverified.
+
+### Managed network topology check
+
+The worker and console now share one topology check. The session agent must attach only to its named internal network. That network must contain exactly the session agent and gateway, and the gateway must attach only to the session’s internal and egress networks. A failed provisioning check records `network_policy_rejected` and uses the existing failed-create cleanup path.
+
+On December 15, 2026, a staged worker in Lima provisioned a disposable gVisor sandbox that passed all nine console checks. An injected mismatch in the inspected peer metadata blocked a second session from reaching readiness, recorded the rejection and removed its containers and networks. The shared check was subsequently deployed to the regular pilot and collector on the same day. The existing pilot session and new regular-console sessions passed all nine checks after deployment. Connector-enabled gateways use the recorded session assignments as their expected hostname list.

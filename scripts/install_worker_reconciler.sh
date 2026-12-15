@@ -13,6 +13,8 @@ if [[ -e "$UNIT" ]] && ! grep -q '^Description=Local gVisor POC worker reconcile
 fi
 mkdir -p "$HOME/gvisor-managed-pilot/scripts" "$HOME/.config/systemd/user" "$HOME/.local/state/gvisor-poc-worker"
 chmod 700 "$HOME/.local/state/gvisor-poc-worker"
+install -m 644 "$ROOT/scripts/managed_mcp.py" "$HOME/gvisor-managed-pilot/scripts/"
+install -m 644 "$ROOT/scripts/chat_history.py" "$HOME/gvisor-managed-pilot/scripts/"
 install -m 644 "$ROOT/scripts/manage_codex_session.py" "$HOME/gvisor-managed-pilot/scripts/"
 install -m 644 "$ROOT/scripts/alert_rules.py" "$HOME/gvisor-managed-pilot/scripts/"
 install -m 644 "$ROOT/scripts/send_alert_email.py" "$HOME/gvisor-managed-pilot/scripts/"

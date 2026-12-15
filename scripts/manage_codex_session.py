@@ -22,7 +22,8 @@ AGENT = 'sha256:1c699e85c4765335983513403bc9edb812ffcc88dab0f9132274406079fdee5a
 GATEWAY = 'mitmproxy/mitmproxy:12.3.1@sha256:2711066c855659b5af8b1dbb84494ed3eff69b42ece439c60b4fe09a2db829d4'
 RUNTIME = 'runsc-stable-20261109'
 SESSION_LIFETIME_SECONDS = 3600
-CONFIG = '''model_provider = "poc_https"
+CONFIG = '''model = "gpt-6.2-sol"
+model_provider = "poc_https"
 [model_providers.poc_https]
 name = "OpenAI HTTPS through POC gateway"
 base_url = "https://chatgpt.com/backend-api/codex"
@@ -174,6 +175,9 @@ class Worker:
             obj = self.exists('container', names[key])
             if obj:
                 self.ensure_owned(obj, sid)
+                if key == 'agent' and obj.get('State', {}).get('Running'):
+                    from chat_history import prepare
+                    prepare(self, sid)
                 self.docker('rm', '-f', names[key])
         for key in ('internal', 'egress'):
             obj = self.exists('network', names[key])
@@ -197,6 +201,8 @@ class Worker:
         return self.public(self.get(sid))
 
     def reconcile(self):
+        from managed_mcp import enforce
+        enforce(self)
         rows = [r for r in self.visible_rows() if r["state"] in ("provisioning","stopping","ready")]
         for row in rows:
             sid = row['id']
@@ -216,10 +222,18 @@ class Worker:
                     self.cleanup(sid)
                     self.transition(sid, 'failed', 'resource_lost')
 
+    def session_allowed_hosts(self, sid):
+        from managed_mcp import allowed_hosts
+        return allowed_hosts(self, sid)
+
     def public(self, row):
+        from managed_mcp import assignments
+        connectors = [{key: grant[key] for key in ('id', 'connector', 'expires', 'revoked')}
+                      for grant in assignments(self, row['id'])]
         return {key: row[key] for key in ('id', 'state', 'created', 'ready', 'stopped', 'failure', 'expires', 'stop_reason')} | {
             'owner': row['owner'], 'policy': 'codex-tls-pilot-v1', 'runtime': RUNTIME,
             'readiness': 'cli_and_gateway_ready_login_required' if row['state'] == 'ready' else 'not_ready',
+            'connectors': connectors, 'chat_retention': 'workspace_lifetime',
             'workspace': 'shared-per-local-pilot' if row['owner']=='local-pilot' else 'persistent-per-user'}
 
     def create(self, key):
@@ -248,6 +262,8 @@ class Worker:
         created = time.time()
         self.db.execute('INSERT INTO sessions(id,request_key,state,created,expires,owner) VALUES(?,?,?,?,?,?)',
                         (sid, request_key, 'provisioning', created, created + SESSION_LIFETIME_SECONDS, self.principal))
+        from managed_mcp import bind
+        bind(self, sid)
         self.event(sid, 'create', 'provisioning')
         try:
             self.provision(sid)
@@ -263,10 +279,14 @@ class Worker:
 
     def provision(self, sid):
         from console_observability import (
-            AGENT_TMPFS, ALLOWED_HOSTS, GATEWAY_ARGS, GATEWAY_ENTRYPOINT,
-            gateway_policy_ok, workspace_mounts_ok,
+            AGENT_TMPFS, GATEWAY_ARGS, GATEWAY_ENTRYPOINT,
+            gateway_policy_ok, session_network_ok, workspace_mounts_ok,
         )
 
+        from managed_mcp import allowed_hosts, agent_image, configuration
+        hosts = allowed_hosts(self, sid)
+        image = agent_image(self, sid, AGENT)
+        self.docker('image', 'inspect', image)
         names = self.names(sid)
         material = self.root / sid
         material.mkdir(mode=0o700)
@@ -278,13 +298,13 @@ class Worker:
         self.docker('run', '-d', '--name', names['gateway'], *labels, '--network', names['egress'],
                     '--user', '10001:10001', '--read-only', '--tmpfs', '/tmp:size=64m,nosuid,nodev',
                     '--cpus=1', '--memory=512m', '--pids-limit=128', '--cap-drop=ALL', '--security-opt=no-new-privileges',
-                    '-e', 'POC_ALLOWED_HOSTS=' + ','.join(ALLOWED_HOSTS),
+                    '-e', 'POC_ALLOWED_HOSTS=' + ','.join(hosts),
                     '-v', f'{material}/addon.py:/opt/addon.py:ro',
                     '--entrypoint', GATEWAY_ENTRYPOINT, GATEWAY, *GATEWAY_ARGS)
         self.docker('network', 'connect', names['internal'], names['gateway'])
         gateway = self.exists('container', names['gateway'])
         self.ensure_owned(gateway, sid)
-        if not gateway_policy_ok(gateway):
+        if not gateway_policy_ok(gateway, hosts):
             self.event(sid, 'gateway_policy_rejected', 'provisioning')
             raise WorkerError('gateway_policy_rejected')
         for _ in range(40):
@@ -315,14 +335,23 @@ class Worker:
                     '--cap-drop=ALL', '--security-opt=no-new-privileges',
                     *tmpfs_args,
                     '--mount', f'type=volume,source={self.session_volume(sid)},target=/workspace',
-                    '-v', f'{material}/ca.pem:/trust/ca.pem:ro', *env, AGENT, 'sleep', 'infinity')
+                    '-v', f'{material}/ca.pem:/trust/ca.pem:ro', *env, image, 'sleep', 'infinity')
         agent = self.exists('container', names['agent'])
         self.ensure_owned(agent, sid)
+        gateway = self.exists('container', names['gateway'])
+        network = self.exists('network', names['internal'])
+        self.ensure_owned(gateway, sid)
+        self.ensure_owned(network, sid)
+        if not session_network_ok(names, agent, gateway, network):
+            self.event(sid, 'network_policy_rejected', 'provisioning')
+            raise WorkerError('network_policy_rejected')
         if not workspace_mounts_ok(self, sid, agent):
             self.event(sid, 'mount_policy_rejected', 'provisioning')
             raise WorkerError('mount_policy_rejected')
         self.docker('exec', '-i', names['agent'], 'sh', '-c',
-                    'umask 077; mkdir -p "$HOME/.codex"; cat > "$HOME/.codex/config.toml"', input=CONFIG)
+                    'umask 077; mkdir -p "$HOME/.codex"; cat > "$HOME/.codex/config.toml"', input=CONFIG + configuration(self, sid))
+        from chat_history import prepare
+        prepare(self, sid)
         self.docker('exec', names['agent'], 'sh', '-c', 'test -w /workspace && codex --version')
 
     def interactive(self, sid, mode, terminal_id=None):
@@ -337,6 +366,8 @@ class Worker:
                 raise WorkerError('session_not_ready')
             obj = self.exists('container', self.names(sid)['agent'])
             self.ensure_owned(obj, sid)
+            from chat_history import prepare
+            prepare(self, sid)
             self.event(sid, 'login_requested' if mode == 'login' else 'attach_requested', 'ready')
         cmd = ['docker', 'exec', '-it', self.names(sid)['agent']]
         if terminal_id is None:
@@ -383,9 +414,11 @@ class Worker:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--state-dir', default='~/.local/state/gvisor-poc-worker')
-    parser.add_argument('action', choices=['create', 'list', 'inspect', 'stop', 'reconcile', 'health', 'authorize-attach', 'monitor', 'collect-security', 'alert-rules', 'security-events', 'alerts', 'acknowledge-alert', 'resolve-alert', *CODEX_ARGS, 'close-terminal', 'events', 'workspace', 'export-workspace', 'request-workspace-export', 'workspace-export-reviews', 'inspect-workspace-export', 'approve-workspace-export', 'deny-workspace-export', 'prepare-workspace-deletion', 'delete-workspace'])
+    parser.add_argument('action', choices=['create', 'list', 'inspect', 'stop', 'reconcile', 'health', 'authorize-attach', 'monitor', 'collect-security', 'alert-rules', 'security-events', 'alerts', 'acknowledge-alert', 'resolve-alert', *CODEX_ARGS, 'close-terminal', 'events', 'workspace', 'export-workspace', 'request-workspace-export', 'workspace-export-reviews', 'inspect-workspace-export', 'approve-workspace-export', 'deny-workspace-export', 'mcp-grants', 'grant-mcp', 'revoke-mcp', 'prepare-workspace-deletion', 'delete-workspace'])
     parser.add_argument('id', nargs='?')
     parser.add_argument('--key', default=None)
+    parser.add_argument('--connector', choices=['filesystem','github'])
+    parser.add_argument('--grant-seconds', type=int, default=3600)
     parser.add_argument('--terminal-id')
     parser.add_argument('--before', type=int)
     parser.add_argument('--kind', choices=['lifecycle', 'lifecycle_failure', 'egress_denied', 'policy_drift', 'egress_burst', 'resource_pressure', 'sample_unavailable', 'collector_gap'])
@@ -419,8 +452,22 @@ def main():
             return
         if args.action in CODEX_ARGS:
             raise SystemExit(worker.interactive(args.id or '', args.action, args.terminal_id))
+        token = None
+        if args.action == 'grant-mcp' and args.connector == 'github':
+            if worker.role != 'operator':
+                raise WorkerError('operator_required')
+            import getpass
+            token = getpass.getpass('Repository-scoped GitHub token: ') if sys.stdin.isatty() else sys.stdin.read(300).strip()
         with worker.locked():
-            if args.action in ('prepare-workspace-deletion', 'delete-workspace'):
+            if args.action in ('mcp-grants', 'grant-mcp', 'revoke-mcp'):
+                from managed_mcp import assignments, issue, revoke
+                if args.action == 'mcp-grants':
+                    result = assignments(worker)
+                elif args.action == 'grant-mcp':
+                    result = issue(worker, args.connector, args.grant_seconds, token)
+                else:
+                    result = revoke(worker, args.id or '')
+            elif args.action in ('prepare-workspace-deletion', 'delete-workspace'):
                 from workspace_lifecycle import prepare_deletion, delete_workspace
                 result = prepare_deletion(worker) if args.action == 'prepare-workspace-deletion' else delete_workspace(worker, args.confirmation_token, args.confirmation)
             elif args.action == 'export-workspace':
