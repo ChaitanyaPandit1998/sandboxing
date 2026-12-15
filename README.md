@@ -10,6 +10,17 @@ To operate the single-user pilot, use the [local console](docs/runbooks/LOCAL_CO
 
 The [illustrated feature guide](docs/guides/SANDBOX_FEATURE_GUIDE.md) walks through session creation, private Codex sign-in, persistent chats and files, workspace quotas, policy checks, telemetry, local alerts and managed MCP connectors. It includes eight screenshots from the live console, practical usage steps, implementation links and outstanding acceptance gates.
 
+Recorded local measurements include the following results.
+
+| Measurement | Observed result | Test scope |
+|---|---|---|
+| Cached-image CLI login-ready starts | 50/50 passed; p95 **6.09 s** | Ten batches of five creates on one prepared VM |
+| Browser create to welcome screen | Median **4.55 s** | Five sequential trials before private sign-in |
+| Concurrent authenticated coding tasks | **5/5 passed** | One account; five small Node.js tasks |
+| Thirty-minute sampled health | **61/61 samples passed** | Five sessions checked every 30 seconds |
+
+These November 2026 runs predate the latest MCP and persistence changes. Dates, sample sizes, raw observations and measurement boundaries are in [Measured results](docs/guides/SANDBOX_FEATURE_GUIDE.md#measured-results).
+
 ![Sandbox Console showing a managed session and its actions](docs/images/feature-guide/sessions.jpg)
 
 ![Architecture diagram showing the Mac host, Lima Linux VM, paired Docker runtime paths, and saved experiment results](docs/diagrams/architecture.svg)

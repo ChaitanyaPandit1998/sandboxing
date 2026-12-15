@@ -4,6 +4,33 @@ Reviewed on December 15, 2026. This guide covers the implemented local pilot, th
 
 The console runs on a trusted Mac and manages Codex sandboxes inside a Lima Linux VM. Each sandbox has a controlled HTTPS gateway and an owner workspace. The current deployment uses personal mode with a server-bound local identity. Organization sign-in and remote access have remaining acceptance work. [Current requirements and evidence](../REQUIREMENTS_STATUS.md).
 
+## Measured results
+
+The table below summarizes recorded local observations. The November timing runs used cached images and an existing workspace on one ARM64 Lima VM. The managed-readiness environment had 4 vCPUs and approximately 6 GiB configured RAM. The timing runs predate the latest model-default, MCP-grant and chat-persistence changes; timing has not been remeasured for those changes.
+
+| Measurement | Recorded result | Sample and date | What was measured |
+|---|---|---|---|
+| Successful worker starts | **50/50** | Ten batches of five concurrent creates, November 16 | CLI request to login-ready, including serialized provisioning and queue time |
+| Worker startup latency | **p50 2.806 s · p95 6.088 s · max 6.447 s** | The same 50 starts | Nearest-rank percentiles; images and quota-backed storage already present |
+| Browser create to Codex welcome screen | **Median 4.548 s · max 4.696 s** | Five sequential UI trials, November 16 | Create through visible pre-sign-in terminal screen, including browser observation overhead |
+| Concurrent terminal attachments | **15/15 · 1.202–2.466 s** | Three batches of five terminal channels, November 19 | HTTP relay and real guest PTY attach from an existing login-ready session; excludes browser rendering and sign-in |
+| Concurrent authenticated coding tasks | **5/5 passed · 24.521–32.742 s to completion** | One batch, November 19 | Five small Node.js tasks after private sign-in using one account; generated tests and independent assertions passed |
+| Sampled health over 30 minutes | **61/61 samples · 305/305 session checks passed** | Five sessions, November 19 | Workspace access, collector health and periodic local workload bursts over 1800.004 seconds |
+| Authenticated CLI reattachments | **2/2 · 0.949 s and 0.962 s** | One session, November 19 | A fresh CLI on each relay attachment; both processes were reaped after disconnect |
+| Latest recorded regression run | **182 passed · 23 skipped · 205 total** | December 15 | Local automated suite; skipped environment-gated cases have separate acceptance status |
+| Selected live policy checks | **9/9 passing** | Disposable screenshot session, December 15 | Current container/network configuration observations shown in the policy screenshot |
+
+The 30-minute sample results describe the checks taken every 30 seconds. Continuous availability between observations, sustained model traffic, production uptime, distinct-user scale and 20-session capacity remain open. The five browser samples do not establish a reliable p95. The CLI startup and browser welcome-screen milestones have separate measurement boundaries. The coding-task times include model work after sign-in and should be interpreted with their recorded task, account and environment.
+
+**Evidence and reproduction**
+
+- Worker startup values and nearest-rank method are documented in the [managed-readiness report](../reports/MANAGED_READINESS_RESULTS.md). Individual durations are in [raw worker observations](../../results/managed-readiness-20261116/raw.json).
+- Browser trial values and measurement overhead are documented in the [browser-readiness report](../reports/BROWSER_READINESS_RESULTS.md) and [five UI observations](../../results/browser-readiness-20261116/browser.json). The concurrent relay run has [separate raw evidence](../../results/browser-readiness-20261119/concurrent-relay.json).
+- Coding, health and reattachment results are documented in the [authenticated-workload report](../reports/AUTHENTICATED_WORKLOAD_RESULTS.md), [coding and health observations](../../results/authenticated-workload-20261119/workload.json), and [reattachment observations](../../results/authenticated-workload-20261119/reconnect.json).
+- The December validation batch and regression totals are recorded in the [development log](../../DEVLOG.md) and [standard-flow acceptance checklist](../validation/AGENT_SESSION_VALIDATION_PLAN.md#standard-mcp-grants-and-replacement-chat-acceptance-2026-12-15).
+
+The configured pilot limits are five active sessions, a one-hour session lifetime, 1 CPU/1 GiB/128 processes per agent, and a 5 GiB quota for the migrated owner workspace. These limits describe the deployed policy. Capacity and performance observations are reported in the table above.
+
 ## Start with a coding session
 
 ### Prerequisites

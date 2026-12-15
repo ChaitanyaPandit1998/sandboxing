@@ -2,6 +2,12 @@
 
 Changes are recorded newest first. All timestamps use **Asia/Kolkata (IST, UTC+05:30)**.
 
+## 2026-12-15T21:17:48+05:30 — Add measured statistics to the feature guide and README
+
+- Added a concise README stats table and a detailed Measured results section covering worker and browser startup, concurrent terminal attachments, authenticated coding tasks, sampled health, reconnects, regression totals and selected live policy checks. Included dates, sample sizes, measurement boundaries, reproduction reports and raw evidence links.
+- Verified the 50-start nearest-rank p50/p95/max, five-browser-trial median, five coding outcomes/completion range, and 61 samples/305 successful session checks against checked-in JSON. All 48 local guide references resolve, and Git diff checks passed. This documentation batch made no new timing measurements. The guide notes that November timing runs predate the latest model-default, MCP and persistence changes.
+- Changes remain uncommitted. [Measured results](docs/guides/SANDBOX_FEATURE_GUIDE.md#measured-results).
+
 ## 2026-12-15T20:56:44+05:30 — Add an illustrated Sandbox Console feature guide
 
 - Added a repository feature guide covering first-session setup, browser coding, saved chats, workspace quota/export/deletion, runtime and network controls, monitoring, local alerts, MCP grants, owner boundaries and backup operations. Included an implementation map, troubleshooting and explicit pending acceptance gates. Linked it from the root README and documentation index.
